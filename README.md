@@ -26,9 +26,6 @@ Wait a minute for the environment to build. You’ll get a full VS Code in your 
 4. Install Swift in the Codespace
 Open the terminal in VS Code (Ctrl + `).
 
-Check Ubuntu Version
-lsb_release -a
-
 Cleanup:
 
 sudo rm -f /etc/apt/sources.list.d/swift.list
