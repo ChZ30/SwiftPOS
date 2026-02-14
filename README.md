@@ -35,7 +35,7 @@ sudo rm -f /etc/apt/sources.list.d/swift.list
 
 Run:
 
-⚠️ For codes that include “/workspaces/swift/”, change the UNDERLINED WORD to your REPOSITORY NAME ⚠️
+⚠️ For codes that include “/workspaces/swift/”, CHANGE "swift" into your REPOSITORY NAME ⚠️
 
 cd /workspaces/swift
 
@@ -47,7 +47,7 @@ wget https://download.swift.org/swift-6.0.2-release/ubuntu2404/swift-6.0.2-RELEA
 tar xzf swift-6.0.2-RELEASE-ubuntu24.04.tar.gz
 echo 'export PATH=/workspaces/swift/swift-6.0.2-RELEASE-ubuntu24.04/usr/bin:$PATH' >> ~/.bashrc
 
-⚠️ For codes that include “/workspaces/swift/”, change the UNDERLINED WORD with GREEN HIGHLIGHT INTO YOUR REPOSITORY NAME ⚠️
+⚠️ For codes that include “/workspaces/swift/”, CHANGE "swift" into your REPOSITORY NAME ⚠️
 
 ⚠️ For Ubuntu 22.04:
 
@@ -877,7 +877,7 @@ You can also create new accounts via the Sign up link.
 
 13. Commit and Push to GitHub
 
-⚠️ For codes that include “/workspaces/swift/”, change the UNDERLINED WORD with GREEN HIGHLIGHT INTO YOUR REPOSITORY NAME ⚠️
+⚠️ For codes that include “/workspaces/swift/”, CHANGE "swift" into your REPOSITORY NAME ⚠️
 
 Move the project into the repository:
 
@@ -913,7 +913,8 @@ If this is the first push from this branch, you might need:
 
 git push -u origin main
 
-14. Once everything is done and u want to run the program
+14. Once everything is done and you want to run the program (if codespace has restarted)
+
 In your terminal, run:
 
 docker ps | grep mysql-demo
@@ -926,11 +927,7 @@ Run this to test the connection:
 
 docker exec mysql-demo mysqladmin ping -u root -psecret
 
-You should see mysqld is alive. If not, wait a bit and retry.
-
-Connect to MySQL:
-
-docker exec -it mysql-demo mysql -u root -psecret
+You should see “mysqld is alive”. If not, WAIT A BIT and retry.
 
 Run it:
 
@@ -949,6 +946,4 @@ MySQL is used with Swift with these accomplishments:
 ✅ Handled user authentication with MySQL storing usernames and passwords
 
 ✅ The App is running right now with MySQL as its database
-
-
 
