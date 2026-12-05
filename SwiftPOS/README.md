@@ -68,6 +68,56 @@ Built as a portfolio project that goes beyond CRUD: it handles real shop concern
 
 No `libmysqlclient-dev` is needed; MySQLKit is pure Swift.
 
+### Quick start in GitHub Codespaces
+
+These commands assume the repository is named `swift`, so it lives in `/workspaces/swift`. If yours has a different name, replace `swift` in the paths with it.
+
+**A. New Codespace** (first time, or after deleting the old one)
+
+The Swift toolchain is not stored in git, so install it once per Codespace:
+
+```bash
+cd /workspaces/swift
+wget https://download.swift.org/swift-6.0.2-release/ubuntu2404/swift-6.0.2-RELEASE/swift-6.0.2-RELEASE-ubuntu24.04.tar.gz
+tar xzf swift-6.0.2-RELEASE-ubuntu24.04.tar.gz
+rm swift-6.0.2-RELEASE-ubuntu24.04.tar.gz
+echo 'export PATH=/workspaces/swift/swift-6.0.2-RELEASE-ubuntu24.04/usr/bin:$PATH' >> ~/.bashrc
+source ~/.bashrc
+swift --version        # should print Swift version 6.0.2
+```
+
+That is for Ubuntu 24.04. Check yours with `lsb_release -rs`; for 22.04, replace every `ubuntu2404` and `ubuntu24.04` with `ubuntu2204` and `ubuntu22.04`.
+
+Then start MySQL and run the app:
+
+```bash
+docker start mysql-demo || docker run --name mysql-demo \
+  -e MYSQL_ROOT_PASSWORD=secret -e MYSQL_DATABASE=testdb \
+  -p 3306:3306 -d mysql:8.0
+docker exec mysql-demo mysqladmin ping -u root -psecret   # repeat until "mysqld is alive"
+
+cd /workspaces/swift/SwiftPOS
+ADMIN_PASSWORD='choose-a-strong-password' DEMO_PASSWORD='choose-a-demo-password' swift run
+```
+
+The first build takes a few minutes. Open port **8080** from the **Ports** tab (click *Add Port* and type `8080` if it is not listed), then sign in as `admin`.
+
+**B. Returning to an existing Codespace** (you closed the tab or it timed out)
+
+Your files, the Swift toolchain and the database container should still be there. Start MySQL again and run the app:
+
+```bash
+docker start mysql-demo
+docker exec mysql-demo mysqladmin ping -u root -psecret   # repeat until "mysqld is alive"
+
+cd /workspaces/swift/SwiftPOS
+swift run
+```
+
+No passwords are needed this time because the accounts already exist in the database. Stop the app with `Ctrl + C` when you are done. If a command is missing, follow part A instead.
+
+The numbered steps below cover the same ground in more detail, and apply on any Linux or macOS machine.
+
 ### 1. Start MySQL
 
 ```bash
@@ -112,15 +162,14 @@ Tables and demo data (products, categories, users) are created automatically on 
 
 ### Troubleshooting
 
-```bash
-# Codespace restarted? Make sure MySQL is running
-docker ps | grep mysql-demo || docker start mysql-demo
-
-# Build acting up? Clean and rebuild
-swift package clean && rm -rf .build && swift build
-```
-
-`error: Could not find Package.swift` means you are in the wrong folder. Find it with `find . -name Package.swift -not -path "*/.build/*"`.
+| Problem | Fix |
+|---|---|
+| `swift: command not found` | Run `source ~/.bashrc`. If it is still missing, install the toolchain (Codespaces part A above). |
+| App crashes at startup with `Connection refused` | MySQL is not running. Run `docker start mysql-demo` and wait for `mysqld is alive`. |
+| `Address already in use` | Another copy is still running. Press `Ctrl + C` in its terminal, or run `pkill -f SwiftPOS`. |
+| `Could not find Package.swift` | You are in the wrong folder. Run `cd /workspaces/swift/SwiftPOS`, or find it with `find . -name Package.swift -not -path "*/.build/*"`. |
+| Login fails against the local database after testing a hosted one | Clear the leftover settings: `unset DB_PASSWORD DB_HOST DB_PORT DB_USER DB_NAME DB_TLS`. |
+| Build acting up | `swift package clean && rm -rf .build && swift build` |
 
 ---
 
