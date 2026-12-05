@@ -54,8 +54,8 @@ extension Request {
             initial: String((user?.fullName ?? "?").prefix(1)).uppercased(),
             role: user?.role ?? "",
             isAdmin: user?.isAdmin ?? false,
-            msg: query[String.self, at: "msg"] ?? "",
-            err: query[String.self, at: "err"] ?? "",
+            msg: query[String.self, at: "msg"].flatMap { $0.isEmpty ? nil : $0 },
+            err: query[String.self, at: "err"].flatMap { $0.isEmpty ? nil : $0 },
             taxRate: store.config.taxRate
         )
     }
@@ -81,8 +81,8 @@ struct PageInfo: Encodable {
     let initial: String
     let role: String
     let isAdmin: Bool
-    let msg: String
-    let err: String
+    let msg: String?
+    let err: String?
     let taxRate: Int
 }
 

@@ -5,8 +5,8 @@ import Foundation
 
 struct LoginContext: Encodable {
     let business: String
-    let err: String
-    let msg: String
+    let err: String?
+    let msg: String?
 }
 
 struct DashboardContext: Encodable {
@@ -109,8 +109,8 @@ private func publicRoutes(_ app: Application) {
         if req.sessionUser != nil { return req.redirect(to: "/") }
         let ctx = LoginContext(
             business: req.store.config.businessName,
-            err: req.query[String.self, at: "err"] ?? "",
-            msg: req.query[String.self, at: "msg"] ?? ""
+            err: req.query[String.self, at: "err"].flatMap { $0.isEmpty ? nil : $0 },
+            msg: req.query[String.self, at: "msg"].flatMap { $0.isEmpty ? nil : $0 }
         )
         return try await req.render("login", ctx)
     }

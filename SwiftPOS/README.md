@@ -72,10 +72,10 @@ docker exec mysql-demo mysqladmin ping -u root -psecret   # "mysqld is alive"
 
 ### 2. Run the app
 
-From the folder that contains `Package.swift`:
+From the repository root:
 
 ```bash
-cd SwiftPOS
+cd SwiftPOS        # the folder that contains Package.swift
 swift build
 swift run
 ```
@@ -164,31 +164,60 @@ The dashboard summarises how the shop is doing today and over the last 7 days:
 
 **Taking payment**
 1. Pick **Cash**, **Card** or **GCash**.
-2. For cash, enter the amount received or use the quick buttons (**Exact**, ₱100, ₱200, ₱500, ₱1000). The change due is shown below.
+2. For cash, enter the amount received or use the quick buttons (**Exact** plus bill amounts at or above the total, for example ₱100/₱200/₱500/₱1000 for a ₱72 sale, or ₱500/₱1000 for a ₱312 sale). The change due is shown below.
 3. Click **Charge**. The sale is saved, stock is reduced, and the receipt opens.
 
 The totals shown are for convenience only. Prices, discounts and VAT are recalculated on the server when you click Charge.
 
 ### 5. Orders and receipts
 
+![Orders](docs/screenshots/10-orders.jpg)
+
+1. Open **Orders** to see past sales. It opens on today's date range.
+2. Filter by **From** and **To** date and by **Status** (All, Completed, Voided), then click **Apply**.
+3. Each row shows the order number, time, cashier, item count, payment method, total and status. Click an order number to open its receipt.
+
 ![Receipt](docs/screenshots/04-receipt.jpg)
 
-1. Open **Orders** to see past sales. Admins can filter by date and status.
-2. Click an order to open its receipt: items, subtotal, discount, total, tender, change and the VAT included.
-3. **Print receipt** prints just the receipt.
-4. **Void order** (admin) cancels the order and automatically returns the items to stock. Voided orders are excluded from reports.
-5. **Back** returns to the order list.
+4. The receipt shows items, subtotal, discount, total, amount tendered, change and the VAT included.
+5. **Print receipt** prints just the receipt. **Back** returns to the order list.
+
+**Voiding an order (admin)**
+
+![Voided receipt](docs/screenshots/12-voided-receipt.jpg)
+
+6. Click **Void order** on a receipt. The order is cancelled and its items go back into stock automatically.
+7. The receipt is stamped **VOIDED** with the date and time, a confirmation message appears at the top, and the Void button is removed so it cannot be voided twice.
+8. Voided orders are excluded from the dashboard and reports.
 
 ### 6. Products (admin)
 
 ![Products](docs/screenshots/05-products.jpg)
 
 - **Search** by product name or SKU. **Clear** resets the list.
-- **New product** adds an item with name, SKU, category, price (VAT-inclusive), cost, starting stock and low-stock threshold.
+- **New product** opens the form described below.
 - The **Margin** column is calculated from price and cost.
 - The **Stock** badge turns amber when stock is at or below the low-stock threshold, and red when it reaches zero.
 - **Restock:** type a quantity in the box (for example `10`) and click **Apply** to add that many units.
 - **Edit** changes a product's details. **Archive** hides a product from the register without deleting its sales history, and it can be restored later.
+
+**Adding a product**
+
+![New product](docs/screenshots/11-new-product.jpg)
+
+Click **New product** and fill in:
+
+| Field | Notes |
+|---|---|
+| SKU / barcode | What a scanner types at the register |
+| Product name | Shown on the product tile and receipt |
+| Category | Defaults to *Uncategorized* |
+| Selling price (₱) | Entered in pesos and includes VAT |
+| Cost (₱) | Used for margin and estimated profit |
+| Stock on hand | Starting quantity |
+| Low-stock alert at | Defaults to 5; the stock badge turns amber at or below this number |
+
+Click **Create product** to save, or **Cancel** to go back.
 
 **Categories**
 
