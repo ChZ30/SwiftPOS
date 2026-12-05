@@ -6,12 +6,22 @@ Built as a portfolio project that goes beyond CRUD: it handles real shop concern
 
 ![Register](docs/screenshots/03-register.jpg)
 
+## Live demo
+
+**[swiftpos-y3mx.onrender.com](https://swiftpos-y3mx.onrender.com/)**
+
+- Hosted on Render's free tier, so it **sleeps after 15 minutes without visitors**. The first load after that can take about a minute while it wakes up.
+- Data lives in a free TiDB Cloud (MySQL-compatible) database, so it survives restarts.
+- Login details are shared on request: <!-- add your email or LinkedIn here -->. The [user manual](#user-manual) below shows every screen with screenshots.
+
 ## Contents
 
+- [Live demo](#live-demo)
 - [Tech stack](#tech-stack)
 - [Features](#features)
 - [Getting started](#getting-started)
 - [User manual](#user-manual)
+- [Deployment](#deployment)
 - [Engineering highlights](#engineering-highlights)
 - [Configuration](#configuration)
 - [Project layout](#project-layout)
@@ -28,6 +38,7 @@ Built as a portfolio project that goes beyond CRUD: it handles real shop concern
 | Database | MySQL 8 via MySQLKit (pure Swift driver) |
 | Auth | Cookie sessions, bcrypt password hashing |
 | Dev environment | GitHub Codespaces + Docker |
+| Hosting | Render (Docker, free tier) + TiDB Cloud Starter (free MySQL-compatible database) |
 
 ## Features
 
@@ -84,12 +95,15 @@ The first build takes a few minutes while dependencies download. Open port **808
 
 ### 3. Sign in
 
-| Role | Username | Password |
-|---|---|---|
-| Admin | `admin` | `admin123` |
-| Cashier | `cashier` | `cashier123` |
+On first boot the app creates an `admin` account. Choose its password when you first run the app:
 
-> These are demo credentials seeded on first boot. Set `ADMIN_PASSWORD` before the first run, and change passwords under **Staff**, for anything beyond local use.
+```bash
+ADMIN_PASSWORD='choose-a-strong-password' swift run
+```
+
+Then sign in as `admin` with that password. The variable is only read when the account is created, so to change the password later use **Staff** > **Set**. Add other accounts (cashier or admin) from the same page.
+
+A sample `cashier` account is also created. Reset its password under **Staff**, or remove it, before exposing the app publicly. Never reuse a real password for a demo.
 
 Tables and demo data (products, categories, users) are created automatically on first boot. The app uses its own tables (`pos_users`, `products`, `orders`, ...) and does not touch the old MySQLDemo tables.
 
@@ -250,6 +264,40 @@ Scroll down for the **Payment methods** split (orders and totals per method) and
 
 ---
 
+## Deployment
+
+The live demo runs as a Docker container on Render, connected to a TiDB Cloud Starter database.
+
+1. **Dockerfile** (in `SwiftPOS/`): multi-stage build. Swift compiles a statically linked release binary, and a slim Ubuntu image runs it with `Resources/` and `Public/`.
+2. **Database:** create a free TiDB Cloud Starter (MySQL-compatible) instance. It requires TLS and uses port 4000, and the username includes an instance prefix (for example `abc123.root`).
+3. **Render:** create a Web Service from this repository with the Docker runtime and **Root Directory** set to `SwiftPOS`.
+4. **Environment variables** (set in Render, never committed):
+
+| Variable | Value |
+|---|---|
+| `DB_HOST` | TiDB host |
+| `DB_PORT` | `4000` |
+| `DB_USER` | TiDB user, with prefix |
+| `DB_PASSWORD` | TiDB password |
+| `DB_NAME` | `test` |
+| `DB_TLS` | `true` |
+| `ADMIN_PASSWORD` | your private admin password (first boot only) |
+| `PORT` | `8080` |
+| `BUSINESS_NAME` | shop name shown in the app |
+
+5. On first boot the app creates its tables and demo data automatically. Render redeploys on every push to `main`.
+
+To try the image locally against your own database:
+
+```bash
+docker build -t swiftpos .
+docker run --rm --network host -e DB_PASSWORD=secret swiftpos
+```
+
+**Notes from deploying to a MySQL-compatible database:** TiDB's SQL parser rejects expression defaults like `DEFAULT (UTC_TIMESTAMP())`, so the schema uses `DEFAULT CURRENT_TIMESTAMP`, which both MySQL and TiDB accept. TLS is opt-in through `DB_TLS=true` so local MySQL keeps working unchanged.
+
+---
+
 ## Engineering highlights
 
 - **Parameterised SQL everywhere.** The first version of this project built queries with string interpolation, which is vulnerable to SQL injection. That was rewritten.
@@ -270,10 +318,11 @@ All settings are environment variables:
 |---|---|---|
 | `DB_HOST` / `DB_PORT` | `127.0.0.1` / `3306` | MySQL location |
 | `DB_USER` / `DB_PASSWORD` / `DB_NAME` | `root` / `secret` / `testdb` | MySQL credentials |
+| `DB_TLS` | off | Set to `true` to connect with TLS (required by hosted databases such as TiDB Cloud) |
 | `BUSINESS_NAME` | `SwiftPOS Café` | Shown in the sidebar and on receipts |
 | `TAX_RATE` | `12` | VAT percent (prices are VAT-inclusive) |
 | `TZ_OFFSET` | `+08:00` | Shop timezone, used for "today" and reports |
-| `ADMIN_PASSWORD` | `admin123` | Password for the seeded admin (first boot only) |
+| `ADMIN_PASSWORD` | built-in default | Password for the seeded admin (first boot only). Always set your own |
 
 Example: `BUSINESS_NAME="Kape Kita" TAX_RATE=12 swift run`
 
@@ -296,7 +345,8 @@ docs/screenshots/   images used in this README
 
 ## Known limitations
 
-- Sessions are stored in memory, so everyone is logged out when the server restarts
+- Sessions are stored in memory, so everyone is logged out when the server restarts or the free host wakes from sleep
+- The free hosting tier sleeps when idle, so the first request after a quiet period is slow
 - No CSRF tokens or login rate limiting yet
 - No automated tests yet
 - Single branch and single till; no shift management
@@ -306,9 +356,12 @@ docs/screenshots/   images used in this README
 
 - [ ] `XCTVapor` tests for pricing, discount limits and the oversell race
 - [ ] CSRF tokens, login rate limiting, secure cookies
+- [ ] Session idle timeout
+- [ ] Demo role (all features except account and password changes) and a scheduled reset of demo data
 - [ ] Database-backed or Redis session store
 - [ ] Refunds / partial returns and a stock-movement history table
 - [ ] Customer records and loyalty points
 - [ ] Split payments, tips, and shift open/close cash count
-- [ ] Dockerfile + docker-compose for one-command deployment
+- [x] Deploy a live demo (Render + TiDB Cloud)
+- [ ] docker-compose for one-command local setup (app + MySQL)
 - [ ] GitHub Actions CI (build + tests)

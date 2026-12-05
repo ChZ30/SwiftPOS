@@ -32,7 +32,6 @@
             </label>
             <button type="submit" class="btn primary block">Sign in</button>
         </form>
-        <p class="hint">Demo logins: <code>admin / admin123</code> · <code>cashier / cashier123</code></p>
     </div>
 </div>
 </body>
