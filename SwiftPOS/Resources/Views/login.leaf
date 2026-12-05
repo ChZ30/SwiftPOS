@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Log in · #(business)</title>
+    <link rel="stylesheet" href="/css/app.css">
+</head>
+<body class="login-body">
+<div class="login-wrap">
+    <div class="login-card">
+        <div class="brand brand-lg">
+            <span class="brand-mark">S</span>
+            <span class="brand-name">#(business)</span>
+        </div>
+        <h1>Welcome back</h1>
+        <p class="muted">Sign in to open the register.</p>
+        #if(err):
+        <div class="flash bad">#(err)</div>
+        #endif
+        #if(msg):
+        <div class="flash ok">#(msg)</div>
+        #endif
+        <form action="/login" method="post" class="stack">
+            <label class="field">
+                <span>Username</span>
+                <input type="text" name="username" autocomplete="username" autofocus required>
+            </label>
+            <label class="field">
+                <span>Password</span>
+                <input type="password" name="password" autocomplete="current-password" required>
+            </label>
+            <button type="submit" class="btn primary block">Sign in</button>
+        </form>
+        <p class="hint">Demo logins: <code>admin / admin123</code> · <code>cashier / cashier123</code></p>
+    </div>
+</div>
+</body>
+</html>

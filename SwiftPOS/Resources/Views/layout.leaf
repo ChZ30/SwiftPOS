@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>#(page.title) · #(page.business)</title>
+    <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+<div class="shell">
+    <aside class="sidebar">
+        <div class="brand">
+            <span class="brand-mark">S</span>
+            <span class="brand-name">#(page.business)</span>
+        </div>
+        <nav class="nav">
+            #if(page.isAdmin):
+            <a class="nav-link #if(page.active == "dashboard"):active#endif" href="/">Dashboard</a>
+            #endif
+            <a class="nav-link #if(page.active == "pos"):active#endif" href="/pos">Point of Sale</a>
+            <a class="nav-link #if(page.active == "orders"):active#endif" href="/orders">Orders</a>
+            #if(page.isAdmin):
+            <a class="nav-link #if(page.active == "products"):active#endif" href="/products">Products</a>
+            <a class="nav-link #if(page.active == "reports"):active#endif" href="/reports">Reports</a>
+            <a class="nav-link #if(page.active == "staff"):active#endif" href="/staff">Staff</a>
+            #endif
+        </nav>
+        <div class="sidebar-foot">
+            <div class="who">
+                <span class="avatar">#(page.initial)</span>
+                <span class="who-text">
+                    <strong>#(page.fullName)</strong>
+                    <small>#(page.role)</small>
+                </span>
+            </div>
+            <a class="logout" href="/logout">Log out</a>
+        </div>
+    </aside>
+    <main class="main">
+        #if(page.msg):
+        <div class="flash ok">#(page.msg)</div>
+        #endif
+        #if(page.err):
+        <div class="flash bad">#(page.err)</div>
+        #endif
+        #import("content")
+    </main>
+</div>
+</body>
+</html>

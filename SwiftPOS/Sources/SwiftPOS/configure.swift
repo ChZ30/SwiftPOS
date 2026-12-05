@@ -3,30 +3,16 @@ import MySQLKit
 import Leaf
 
 extension Application {
-    private struct ItemManagerKey: StorageKey {
-        typealias Value = ItemManager
-    }
-    var itemManager: ItemManager {
-        get {
-            guard let manager = self.storage[ItemManagerKey.self] else {
-                fatalError("ItemManager not configured")
-            }
-            return manager
-        }
-        set { self.storage[ItemManagerKey.self] = newValue }
+    private struct StoreKey: StorageKey {
+        typealias Value = Store
     }
 
-    private struct UserAuthKey: StorageKey {
-        typealias Value = UserAuthenticator
-    }
-    var userAuth: UserAuthenticator {
+    var store: Store {
         get {
-            guard let auth = self.storage[UserAuthKey.self] else {
-                fatalError("UserAuthenticator not configured")
-            }
-            return auth
+            guard let store = storage[StoreKey.self] else { fatalError("Store not configured") }
+            return store
         }
-        set { self.storage[UserAuthKey.self] = newValue }
+        set { storage[StoreKey.self] = newValue }
     }
 
     struct ConnectionPoolStorageKey: StorageKey {
@@ -36,6 +22,7 @@ extension Application {
 
 func configure(_ app: Application) throws {
     app.views.use(.leaf)
+    app.middleware.use(FileMiddleware(publicDirectory: app.directory.publicDirectory))
     app.middleware.use(app.sessions.middleware)
     app.sessions.use(.memory)
 
@@ -52,17 +39,20 @@ func configure(_ app: Application) throws {
         source: MySQLConnectionSource(configuration: configuration),
         on: app.eventLoopGroup
     )
-
     app.storage[Application.ConnectionPoolStorageKey.self] = pools
     app.lifecycle.use(ConnectionPoolCleanup())
 
-    let db = pools.database(logger: Logger(label: "mysql"))
-    app.itemManager = ItemManager(db: db)
-    app.userAuth = UserAuthenticator(db: db)
+    let db = pools.database(logger: app.logger)
+    let store = Store(pools: pools, db: db, config: ShopConfig.load())
+    app.store = store
+
+    // Create tables + demo data on first boot.
+    try blocking { try await store.migrate() }
+    app.logger.info("SwiftPOS ready — database migrated")
 }
 
 struct ConnectionPoolCleanup: LifecycleHandler {
-    func shutdown(_ application: Application) throws {
-        try application.storage[Application.ConnectionPoolStorageKey.self]?.syncShutdownGracefully()
+    func shutdown(_ application: Application) {
+        try? application.storage[Application.ConnectionPoolStorageKey.self]?.syncShutdownGracefully()
     }
 }

@@ -1,0 +1,284 @@
+# SwiftPOS
+
+A small-business point-of-sale and inventory system written in Swift with **Vapor 4**, **MySQL** ([MySQLKit](https://github.com/vapor/mysql-kit)) and **Leaf** templates.
+
+Built as a portfolio project that goes beyond CRUD: it handles real shop concerns like stock locking, discounts with role limits, VAT-inclusive pricing, receipts and reporting.
+
+![Register](docs/screenshots/03-register.jpg)
+
+## Contents
+
+- [Tech stack](#tech-stack)
+- [Features](#features)
+- [Getting started](#getting-started)
+- [User manual](#user-manual)
+- [Engineering highlights](#engineering-highlights)
+- [Configuration](#configuration)
+- [Project layout](#project-layout)
+- [Known limitations](#known-limitations)
+- [Roadmap](#roadmap)
+
+## Tech stack
+
+| Layer | Choice |
+|---|---|
+| Language | Swift (swift-tools-version 5.9, built with the 6.0.2 toolchain) |
+| Web framework | Vapor 4 |
+| Templates | Leaf |
+| Database | MySQL 8 via MySQLKit (pure Swift driver) |
+| Auth | Cookie sessions, bcrypt password hashing |
+| Dev environment | GitHub Codespaces + Docker |
+
+## Features
+
+**Register**
+- Touch-friendly product grid with category chips and instant search
+- Barcode-scanner friendly: type or scan a SKU and press Enter to add it
+- Quantity steppers that respect live stock
+- Discounts (percent or fixed peso) with a role-based limit (cashiers 10%, admins 100%)
+- VAT-inclusive pricing (default 12%), shown on the receipt
+- Cash (quick-tender buttons and change), Card and GCash payments
+- Printable receipts with order numbers like `SP-000042`
+
+**Back office (admin)**
+- Dashboard: today / 7-day sales, estimated profit, best sellers, low-stock alerts, recent orders
+- Products: SKU, category, price, cost, margin, stock, low-stock threshold, quick restock, archive/restore, category management
+- Orders: filter by date and status; void an order and stock is restored automatically
+- Reports: date range, payment-method split, top products, daily sales chart, CSV export
+- Staff: create cashiers/admins, reset passwords, remove accounts
+
+## Getting started
+
+### Prerequisites
+
+- A Swift toolchain (6.0.x used here) on Linux or macOS
+- Docker, for MySQL
+
+No `libmysqlclient-dev` is needed; MySQLKit is pure Swift.
+
+### 1. Start MySQL
+
+```bash
+docker start mysql-demo || docker run --name mysql-demo \
+  -e MYSQL_ROOT_PASSWORD=secret -e MYSQL_DATABASE=testdb \
+  -p 3306:3306 -d mysql:8.0
+```
+
+Wait about 20 seconds, then check it is up:
+
+```bash
+docker exec mysql-demo mysqladmin ping -u root -psecret   # "mysqld is alive"
+```
+
+### 2. Run the app
+
+From the folder that contains `Package.swift`:
+
+```bash
+swift build
+swift run
+```
+
+The first build takes a few minutes while dependencies download. Open port **8080** (in Codespaces, click *Open in Browser* on the pop-up, or use the Ports tab).
+
+### 3. Sign in
+
+| Role | Username | Password |
+|---|---|---|
+| Admin | `admin` | `admin123` |
+| Cashier | `cashier` | `cashier123` |
+
+> These are demo credentials seeded on first boot. Set `ADMIN_PASSWORD` before the first run, and change passwords under **Staff**, for anything beyond local use.
+
+Tables and demo data (products, categories, users) are created automatically on first boot. The app uses its own tables (`pos_users`, `products`, `orders`, ...) and does not touch the old MySQLDemo tables.
+
+### Troubleshooting
+
+```bash
+# Codespace restarted? Make sure MySQL is running
+docker ps | grep mysql-demo || docker start mysql-demo
+
+# Build acting up? Clean and rebuild
+swift package clean && rm -rf .build && swift build
+```
+
+`error: Could not find Package.swift` means you are in the wrong folder. Find it with `find . -name Package.swift -not -path "*/.build/*"`.
+
+---
+
+## User manual
+
+### 1. Signing in
+
+![Login](docs/screenshots/01-login.jpg)
+
+1. Open the app in your browser (port 8080).
+2. Enter your **username** and **password**, then click **Sign in**.
+3. Cashiers land on the register; admins land on the dashboard.
+4. Wrong credentials show an error message above the form.
+5. To end your session, click **Log out** at the bottom of the left sidebar.
+
+### 2. Navigating the app
+
+The left sidebar is your main navigation:
+
+| Menu item | Who sees it | What it is for |
+|---|---|---|
+| Dashboard | Admin | Shop performance at a glance |
+| Point of Sale | Everyone | Ringing up sales |
+| Orders | Everyone (cashiers see their own) | Past orders and receipts |
+| Products | Admin | Catalogue and inventory |
+| Reports | Admin | Sales analysis and CSV export |
+| Staff | Admin | User accounts |
+
+Your name and role are shown at the bottom of the sidebar, above **Log out**.
+
+### 3. Dashboard (admin)
+
+![Dashboard](docs/screenshots/02-dashboard.jpg)
+
+The dashboard summarises how the shop is doing today and over the last 7 days:
+
+- **Summary cards:** today's sales, last 7 days, estimated profit (after VAT and product cost) and the number of low-stock items
+- **Sales, last 7 days:** a bar chart of daily sales
+- **Best sellers:** top products by units sold
+- **Needs restocking:** products at or below their low-stock threshold. Click **Manage** to go to Products
+- **Recent orders:** the latest orders; click an order number to open its receipt. **All orders** opens the full list
+- **Open register** (top right) jumps straight to the Point of Sale
+
+### 4. Point of Sale (register)
+
+![Register](docs/screenshots/03-register.jpg)
+
+**Adding items**
+1. Click a product tile to add it to **Current sale**. Tiles show the price and remaining stock.
+2. Use the category chips (All items, Coffee, Meals, ...) to filter the grid.
+3. Type in the search box, or scan a barcode and press **Enter**, to add by name or SKU. Press `/` to jump to the search box.
+4. Use **-** and **+** in the cart to change quantities. You cannot add more than the available stock. Items with no stock are greyed out and marked **Out of stock**.
+5. **Clear** empties the cart.
+
+**Discounts**
+1. Choose **Discount %** or a fixed amount from the dropdown and enter a value.
+2. Cashiers are limited to 10%. Admins can go up to 100%. The server rejects anything above your limit.
+
+**Taking payment**
+1. Pick **Cash**, **Card** or **GCash**.
+2. For cash, enter the amount received or use the quick buttons (**Exact**, ₱100, ₱200, ₱500, ₱1000). The change due is shown below.
+3. Click **Charge**. The sale is saved, stock is reduced, and the receipt opens.
+
+The totals shown are for convenience only. Prices, discounts and VAT are recalculated on the server when you click Charge.
+
+### 5. Orders and receipts
+
+![Receipt](docs/screenshots/04-receipt.jpg)
+
+1. Open **Orders** to see past sales. Admins can filter by date and status.
+2. Click an order to open its receipt: items, subtotal, discount, total, tender, change and the VAT included.
+3. **Print receipt** prints just the receipt.
+4. **Void order** (admin) cancels the order and automatically returns the items to stock. Voided orders are excluded from reports.
+5. **Back** returns to the order list.
+
+### 6. Products (admin)
+
+![Products](docs/screenshots/05-products.jpg)
+
+- **Search** by product name or SKU. **Clear** resets the list.
+- **New product** adds an item with name, SKU, category, price (VAT-inclusive), cost, starting stock and low-stock threshold.
+- The **Margin** column is calculated from price and cost.
+- The **Stock** badge turns amber when stock is at or below the low-stock threshold, and red when it reaches zero.
+- **Restock:** type a quantity in the box (for example `10`) and click **Apply** to add that many units.
+- **Edit** changes a product's details. **Archive** hides a product from the register without deleting its sales history, and it can be restored later.
+
+**Categories**
+
+![Categories](docs/screenshots/06-categories.jpg)
+
+At the bottom of the Products page, type a name and click **Add category** to create a new one. The number beside each category is how many products use it. Click **x** to remove a category.
+
+### 7. Reports (admin)
+
+![Reports](docs/screenshots/07-reports.jpg)
+
+1. Choose a **From** and **To** date and click **Apply**.
+2. The summary cards show gross sales, average order value, discounts given, VAT collected and estimated profit (sales minus VAT minus product cost). Voided orders are excluded.
+3. **Daily sales** charts each day in the range.
+4. **Export CSV** (top right) downloads the report data for use in Excel or Google Sheets.
+
+![Payment methods and top products](docs/screenshots/08-reports-breakdown.jpg)
+
+Scroll down for the **Payment methods** split (orders and totals per method) and the **Top products** table (units sold and revenue).
+
+### 8. Staff (admin)
+
+![Staff](docs/screenshots/09-staff.jpg)
+
+- The table lists every account with its name, username, role and creation date.
+- **Add a staff member:** enter a full name, username, password and role (Cashier or Admin), then click **Add staff member**.
+- **Reset password:** type a new password in the row and click **Set**.
+- **Remove** deletes an account. You cannot remove your own account (marked **You**).
+- Roles: **Cashiers** can ring up sales (discounts up to 10%) and see their own orders. **Admins** can do everything.
+
+---
+
+## Engineering highlights
+
+- **Parameterised SQL everywhere.** The first version of this project built queries with string interpolation, which is vulnerable to SQL injection. That was rewritten.
+- **bcrypt password hashing.** The first version stored plain-text passwords.
+- **Money as integer centavos**, never floats, so totals never drift.
+- **Transactional checkout and void** using MySQL transactions with `SELECT ... FOR UPDATE` row locks, so two cashiers cannot oversell the last item.
+- **Server-side pricing.** The browser sends only product ids and quantities; prices, discounts and VAT are computed on the server.
+- **Role-based access control** (cashier vs admin) enforced in middleware, including API routes.
+- **Line-item snapshots** (name, SKU, unit price, unit cost) so history stays correct after prices change.
+- **XSS-safe output.** Leaf auto-escapes, and the register builds its DOM with `textContent`.
+- **Zero-setup database.** Tables and demo data are created automatically on first boot.
+
+## Configuration
+
+All settings are environment variables:
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `DB_HOST` / `DB_PORT` | `127.0.0.1` / `3306` | MySQL location |
+| `DB_USER` / `DB_PASSWORD` / `DB_NAME` | `root` / `secret` / `testdb` | MySQL credentials |
+| `BUSINESS_NAME` | `SwiftPOS Café` | Shown in the sidebar and on receipts |
+| `TAX_RATE` | `12` | VAT percent (prices are VAT-inclusive) |
+| `TZ_OFFSET` | `+08:00` | Shop timezone, used for "today" and reports |
+| `ADMIN_PASSWORD` | `admin123` | Password for the seeded admin (first boot only) |
+
+Example: `BUSINESS_NAME="Kape Kita" TAX_RATE=12 swift run`
+
+## Project layout
+
+```
+Package.swift
+Sources/SwiftPOS/
+  main.swift        entry point
+  configure.swift   Leaf, sessions, MySQL pool, migrations
+  Store.swift       every query + transactional checkout/void
+  Models.swift      view/API models
+  Web.swift         session user, middleware, page helpers, form parsing
+  routes.swift      all routes, grouped by area
+  Support.swift     money, dates, CSV, helpers
+Resources/Views/    Leaf templates
+Public/css, js/     stylesheet and register script (static files)
+docs/screenshots/   images used in this README
+```
+
+## Known limitations
+
+- Sessions are stored in memory, so everyone is logged out when the server restarts
+- No CSRF tokens or login rate limiting yet
+- No automated tests yet
+- Single branch and single till; no shift management
+- Receipts are for demonstration only and are not BIR-registered official receipts
+
+## Roadmap
+
+- [ ] `XCTVapor` tests for pricing, discount limits and the oversell race
+- [ ] CSRF tokens, login rate limiting, secure cookies
+- [ ] Database-backed or Redis session store
+- [ ] Refunds / partial returns and a stock-movement history table
+- [ ] Customer records and loyalty points
+- [ ] Split payments, tips, and shift open/close cash count
+- [ ] Dockerfile + docker-compose for one-command deployment
+- [ ] GitHub Actions CI (build + tests)

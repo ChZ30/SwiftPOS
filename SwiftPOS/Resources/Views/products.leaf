@@ -1,0 +1,73 @@
+#extend("layout"):
+#export("content"):
+<header class="page-head">
+    <div>
+        <h1>Products</h1>
+        <p class="muted">#(productCount) products. Prices include VAT; cost is used to estimate profit.</p>
+    </div>
+    <a class="btn primary" href="/products/new">New product</a>
+</header>
+
+<form class="filters" method="get" action="/products">
+    <input type="search" name="q" value="#(search)" placeholder="Search name or SKU">
+    <button class="btn" type="submit">Search</button>
+    #if(search):
+    <a class="btn ghost" href="/products">Clear</a>
+    #endif
+</form>
+
+<div class="card flush">
+    <table class="table">
+        <thead>
+            <tr><th>Product</th><th>Category</th><th class="num">Price</th><th class="num">Cost</th><th class="num">Margin</th><th class="num">Stock</th><th>Restock</th><th></th></tr>
+        </thead>
+        <tbody>
+        #for(p in products):
+        <tr class="#if(!p.active):archived#endif">
+            <td><strong>#(p.name)</strong><br><small class="muted">#(p.sku)</small></td>
+            <td>#(p.category)</td>
+            <td class="num">#(p.priceText)</td>
+            <td class="num">#(p.costText)</td>
+            <td class="num">#(p.marginText)</td>
+            <td class="num"><span class="badge #(p.stockState)">#(p.stock)</span></td>
+            <td>
+                <form class="mini" method="post" action="/products/#(p.id)/stock">
+                    <input type="number" name="delta" step="1" placeholder="+10" aria-label="Adjust stock">
+                    <button class="btn small" type="submit">Apply</button>
+                </form>
+            </td>
+            <td class="actions">
+                <a class="btn small" href="/products/#(p.id)/edit">Edit</a>
+                #if(p.active):
+                <form method="post" action="/products/#(p.id)/archive" onsubmit="return confirm('Archive this product? It will disappear from the register.')">
+                    <button class="btn small danger-ghost" type="submit">Archive</button>
+                </form>
+                #else:
+                <form method="post" action="/products/#(p.id)/restore">
+                    <button class="btn small" type="submit">Restore</button>
+                </form>
+                #endif
+            </td>
+        </tr>
+        #endfor
+        </tbody>
+    </table>
+</div>
+
+<section class="card">
+    <h2>Categories</h2>
+    <div class="cat-list">
+        #for(c in categories):
+        <form class="cat" method="post" action="/categories/#(c.id)/delete" onsubmit="return confirm('Remove this category? Its products stay, but become Uncategorized.')">
+            <span>#(c.name) <small class="muted">#(c.productCount)</small></span>
+            <button class="x" type="submit" aria-label="Remove category">×</button>
+        </form>
+        #endfor
+    </div>
+    <form class="filters" method="post" action="/categories">
+        <input type="text" name="name" placeholder="New category name" maxlength="60" required>
+        <button class="btn" type="submit">Add category</button>
+    </form>
+</section>
+#endexport
+#endextend

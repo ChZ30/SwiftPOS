@@ -1,0 +1,75 @@
+#extend("layout"):
+#export("content"):
+<div id="pos" class="pos" data-tax="#(page.taxRate)" data-max-discount="#(maxDiscount)">
+    <section class="pos-catalog">
+        <div class="pos-toolbar">
+            <input id="search" type="search" placeholder="Search products or scan a SKU…  (press / to focus)" autocomplete="off">
+        </div>
+        <div id="chips" class="chips"></div>
+        <div id="grid" class="tiles" aria-live="polite"></div>
+    </section>
+
+    <aside class="pos-cart">
+        <header class="cart-head">
+            <h2>Current sale</h2>
+            <button id="clear" class="btn ghost small" type="button">Clear</button>
+        </header>
+
+        <div id="lines" class="cart-lines"></div>
+
+        <div class="cart-foot">
+            <div class="discount">
+                <select id="disc-type" aria-label="Discount type">
+                    <option value="none">No discount</option>
+                    <option value="percent">Discount %</option>
+                    <option value="fixed">Discount ₱</option>
+                </select>
+                <input id="disc-value" type="number" min="0" step="1" placeholder="0" disabled aria-label="Discount value">
+            </div>
+            <p id="disc-warn" class="warn-text" hidden></p>
+
+            <dl class="totals">
+                <div><dt>Subtotal</dt><dd id="t-sub">₱0.00</dd></div>
+                <div id="row-disc" hidden><dt>Discount</dt><dd id="t-disc">₱0.00</dd></div>
+                <div><dt>VAT included (#(page.taxRate)%)</dt><dd id="t-tax">₱0.00</dd></div>
+                <div class="grand"><dt>Total</dt><dd id="t-total">₱0.00</dd></div>
+            </dl>
+
+            <div class="methods" role="radiogroup" aria-label="Payment method">
+                <button type="button" class="method active" data-method="cash">Cash</button>
+                <button type="button" class="method" data-method="card">Card</button>
+                <button type="button" class="method" data-method="gcash">GCash</button>
+            </div>
+
+            <div id="cash-box" class="cash-box">
+                <label class="field">
+                    <span>Cash received</span>
+                    <input id="tendered" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0.00">
+                </label>
+                <div class="quick" id="quick"></div>
+                <p class="change">Change <strong id="t-change">₱0.00</strong></p>
+            </div>
+
+            <button id="charge" class="btn primary block big" type="button" disabled>Charge ₱0.00</button>
+        </div>
+    </aside>
+</div>
+
+<dialog id="done" class="modal">
+    <div class="modal-body">
+        <div class="check">✓</div>
+        <h2>Sale complete</h2>
+        <p id="done-no" class="muted"></p>
+        <p id="done-total" class="done-total"></p>
+        <p id="done-change" class="done-change" hidden></p>
+        <div class="modal-actions">
+            <a id="done-receipt" class="btn" href="/orders" target="_blank" rel="noopener">View receipt</a>
+            <button id="done-new" class="btn primary" type="button">New sale</button>
+        </div>
+    </div>
+</dialog>
+
+<div id="toast" class="toast" role="status" hidden></div>
+<script src="/js/pos.js"></script>
+#endexport
+#endextend

@@ -1,0 +1,70 @@
+#extend("layout"):
+#export("content"):
+<header class="page-head">
+    <div>
+        <h1>Reports</h1>
+        <p class="muted">Completed sales from #(from) to #(to). Voided orders are excluded.</p>
+    </div>
+    <a class="btn" href="/reports/export.csv?from=#(from)&to=#(to)">Export CSV</a>
+</header>
+
+<form class="filters" method="get" action="/reports">
+    <label class="field inline"><span>From</span><input type="date" name="from" value="#(from)"></label>
+    <label class="field inline"><span>To</span><input type="date" name="to" value="#(to)"></label>
+    <button class="btn" type="submit">Apply</button>
+</form>
+
+<section class="stats">
+    <div class="stat"><span class="stat-label">Gross sales</span><strong class="stat-value">#(summary.grossText)</strong><span class="stat-sub">#(summary.orders) orders</span></div>
+    <div class="stat"><span class="stat-label">Average order</span><strong class="stat-value">#(summary.avgText)</strong><span class="stat-sub">Per completed order</span></div>
+    <div class="stat"><span class="stat-label">Discounts given</span><strong class="stat-value">#(summary.discountText)</strong><span class="stat-sub">Already deducted from sales</span></div>
+    <div class="stat"><span class="stat-label">VAT collected</span><strong class="stat-value">#(summary.taxText)</strong><span class="stat-sub">Included in gross sales</span></div>
+    <div class="stat good"><span class="stat-label">Estimated profit</span><strong class="stat-value">#(summary.profitText)</strong><span class="stat-sub">Sales − VAT − product cost</span></div>
+</section>
+
+<section class="card">
+    <h2>Daily sales</h2>
+    <div class="bars dense">
+        #for(bar in bars):
+        <div class="bar-col" title="#(bar.label) · #(bar.amountText) · #(bar.orders) orders">
+            <div class="bar-track"><div class="bar-fill" style="height: #(bar.pct)%"></div></div>
+            <span class="bar-label">#(bar.label)</span>
+        </div>
+        #endfor
+    </div>
+</section>
+
+<section class="grid-2">
+    <div class="card">
+        <h2>Payment methods</h2>
+        #if(hasPayments == false):
+        <p class="empty">No sales in this period.</p>
+        #else:
+        <table class="table compact">
+            <thead><tr><th>Method</th><th class="num">Orders</th><th class="num">Total</th></tr></thead>
+            <tbody>
+            #for(p in payments):
+            <tr><td>#(p.label)</td><td class="num">#(p.orders)</td><td class="num">#(p.totalText)</td></tr>
+            #endfor
+            </tbody>
+        </table>
+        #endif
+    </div>
+    <div class="card">
+        <h2>Top products</h2>
+        #if(hasTop == false):
+        <p class="empty">No sales in this period.</p>
+        #else:
+        <table class="table compact">
+            <thead><tr><th>Product</th><th class="num">Sold</th><th class="num">Revenue</th></tr></thead>
+            <tbody>
+            #for(t in top):
+            <tr><td>#(t.name)</td><td class="num">#(t.qty)</td><td class="num">#(t.revenueText)</td></tr>
+            #endfor
+            </tbody>
+        </table>
+        #endif
+    </div>
+</section>
+#endexport
+#endextend

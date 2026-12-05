@@ -1,0 +1,7 @@
+.build/
+Packages/
+.swiftpm/
+*.tar.gz
+*.xcodeproj
+DerivedData/
+.DS_Store

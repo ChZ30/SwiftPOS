@@ -1,0 +1,55 @@
+#extend("layout"):
+#export("content"):
+<header class="page-head noprint">
+    <div>
+        <h1>#(order.orderNo)</h1>
+        <p class="muted">#(order.createdAt) · cashier #(order.cashier)</p>
+    </div>
+    <div class="head-actions">
+        <a class="btn" href="/orders">Back</a>
+        <button class="btn primary" type="button" onclick="window.print()">Print receipt</button>
+        #if(canVoid):
+        <form method="post" action="/orders/#(order.id)/void" onsubmit="return confirm('Void this order and return the items to stock?')">
+            <button class="btn danger" type="submit">Void order</button>
+        </form>
+        #endif
+    </div>
+</header>
+
+<article class="receipt">
+    <div class="receipt-head">
+        <strong>#(business)</strong>
+        <span>Official receipt</span>
+        <span>#(order.orderNo)</span>
+        <span>#(order.createdAt)</span>
+        #if(order.isVoided):
+        <span class="void-stamp">VOIDED #(order.voidedAt)</span>
+        #endif
+    </div>
+
+    <table class="receipt-lines">
+        #for(line in order.lines):
+        <tr>
+            <td>#(line.qty) × #(line.name)<br><small>@ #(line.unitText)</small></td>
+            <td class="num">#(line.lineText)</td>
+        </tr>
+        #endfor
+    </table>
+
+    <dl class="receipt-totals">
+        <div><dt>Subtotal</dt><dd>#(order.subtotalText)</dd></div>
+        #if(order.hasDiscount):
+        <div><dt>Discount</dt><dd>#(order.discountText)</dd></div>
+        #endif
+        <div class="grand"><dt>Total</dt><dd>#(order.totalText)</dd></div>
+        <div><dt>#(order.paymentLabel)</dt><dd>#(order.tenderedText)</dd></div>
+        #if(order.isCash):
+        <div><dt>Change</dt><dd>#(order.changeText)</dd></div>
+        #endif
+        <div class="muted-row"><dt>VAT included (#(taxRate)%)</dt><dd>#(order.taxText)</dd></div>
+    </dl>
+
+    <p class="receipt-foot">#(order.itemCount) item(s) · Thank you, come again!</p>
+</article>
+#endexport
+#endextend

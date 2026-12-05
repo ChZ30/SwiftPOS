@@ -1,0 +1,50 @@
+#extend("layout"):
+#export("content"):
+<header class="page-head">
+    <div>
+        <h1>#(heading)</h1>
+        <p class="muted">Prices are entered in pesos and include VAT.</p>
+    </div>
+    <a class="btn" href="/products">Cancel</a>
+</header>
+
+<form class="card form-grid" method="post" action="#(action)">
+    <label class="field">
+        <span>SKU / barcode</span>
+        <input type="text" name="sku" value="#(product.sku)" maxlength="40" required>
+    </label>
+    <label class="field wide">
+        <span>Product name</span>
+        <input type="text" name="name" value="#(product.name)" maxlength="120" required>
+    </label>
+    <label class="field">
+        <span>Category</span>
+        <select name="categoryId">
+            <option value="">Uncategorized</option>
+            #for(c in categories):
+            <option value="#(c.id)" #if(c.id == product.categoryId):selected#endif>#(c.name)</option>
+            #endfor
+        </select>
+    </label>
+    <label class="field">
+        <span>Selling price (₱)</span>
+        <input type="text" inputmode="decimal" name="price" value="#(product.priceInput)" placeholder="0.00" required>
+    </label>
+    <label class="field">
+        <span>Cost (₱)</span>
+        <input type="text" inputmode="decimal" name="cost" value="#(product.costInput)" placeholder="0.00">
+    </label>
+    <label class="field">
+        <span>Stock on hand</span>
+        <input type="number" name="stock" min="0" step="1" value="#(product.stock)" placeholder="0">
+    </label>
+    <label class="field">
+        <span>Low-stock alert at</span>
+        <input type="number" name="lowStockAt" min="0" step="1" value="#(product.lowStockAt)" placeholder="5">
+    </label>
+    <div class="form-actions wide">
+        <button class="btn primary" type="submit">#(button)</button>
+    </div>
+</form>
+#endexport
+#endextend

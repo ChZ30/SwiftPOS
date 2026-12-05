@@ -1,0 +1,49 @@
+#extend("layout"):
+#export("content"):
+<header class="page-head">
+    <div>
+        <h1>Orders</h1>
+        <p class="muted">#(orderCount) orders between #(from) and #(to)#if(!isAdmin): · showing your own sales#endif</p>
+    </div>
+</header>
+
+<form class="filters" method="get" action="/orders">
+    <label class="field inline"><span>From</span><input type="date" name="from" value="#(from)"></label>
+    <label class="field inline"><span>To</span><input type="date" name="to" value="#(to)"></label>
+    <label class="field inline">
+        <span>Status</span>
+        <select name="status">
+            <option value="" #if(status == ""):selected#endif>All</option>
+            <option value="completed" #if(status == "completed"):selected#endif>Completed</option>
+            <option value="voided" #if(status == "voided"):selected#endif>Voided</option>
+        </select>
+    </label>
+    <button class="btn" type="submit">Apply</button>
+</form>
+
+<div class="card flush">
+    #if(orderCount == 0):
+    <p class="empty pad">No orders found for this period.</p>
+    #else:
+    <table class="table">
+        <thead>
+            <tr><th>Order</th><th>Date</th><th>Cashier</th><th class="num">Items</th><th>Payment</th><th class="num">Total</th><th>Status</th></tr>
+        </thead>
+        <tbody>
+        #for(o in orders):
+        <tr class="#if(o.isVoided):struck#endif">
+            <td><a href="/orders/#(o.id)">#(o.orderNo)</a></td>
+            <td>#(o.createdAt)</td>
+            <td>#(o.cashier)</td>
+            <td class="num">#(o.items)</td>
+            <td>#(o.paymentLabel)</td>
+            <td class="num">#(o.totalText)</td>
+            <td><span class="badge #(o.status)">#(o.status)</span></td>
+        </tr>
+        #endfor
+        </tbody>
+    </table>
+    #endif
+</div>
+#endexport
+#endextend
