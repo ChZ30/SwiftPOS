@@ -361,13 +361,15 @@ private func reportRoutes(_ admin: RoutesBuilder) {
 // MARK: Staff (admin)
 
 private func staffRoutes(_ admin: RoutesBuilder) {
+    let accounts = admin.grouped(AccountChangeMiddleware())
+
     admin.get("staff") { req async throws -> Response in
         let ctx = StaffContext(page: req.page("Staff", "staff"), staff: try await req.store.staff(),
                                me: req.sessionUser?.id ?? 0)
         return try await req.render("staff", ctx)
     }
 
-    admin.post("staff") { req async throws -> Response in
+    accounts.post("staff") { req async throws -> Response in
         struct StaffForm: Content {
             var username: String?
             var fullName: String?
@@ -396,7 +398,7 @@ private func staffRoutes(_ admin: RoutesBuilder) {
         }
     }
 
-    admin.post("staff", ":id", "password") { req async throws -> Response in
+    accounts.post("staff", ":id", "password") { req async throws -> Response in
         struct PasswordForm: Content { var password: String? }
         guard let id = req.parameters.get("id", as: Int.self) else { throw Abort(.badRequest) }
         let form = try req.content.decode(PasswordForm.self)
@@ -405,7 +407,7 @@ private func staffRoutes(_ admin: RoutesBuilder) {
         return req.back("/staff", msg: "Password updated")
     }
 
-    admin.post("staff", ":id", "delete") { req async throws -> Response in
+    accounts.post("staff", ":id", "delete") { req async throws -> Response in
         guard let id = req.parameters.get("id", as: Int.self) else { throw Abort(.badRequest) }
         guard id != req.sessionUser?.id else { return req.back("/staff", err: "You can't delete your own account") }
         do {

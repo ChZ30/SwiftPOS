@@ -3,9 +3,13 @@
 <header class="page-head">
     <div>
         <h1>Staff</h1>
-        <p class="muted">Cashiers can ring up sales (discounts up to 10%) and see their own orders. Admins can do everything.</p>
+        <p class="muted">Cashiers can ring up sales (discounts up to 10%) and see their own orders. Admins can do everything. The demo role can use every feature except account changes.</p>
     </div>
 </header>
+
+#if(page.role == "demo"):
+<div class="card"><strong>Demo mode.</strong> You can look around, but adding staff, resetting passwords and removing people is turned off.</div>
+#endif
 
 <div class="card flush">
     <table class="table">
@@ -17,6 +21,10 @@
             <td>#(u.username)</td>
             <td><span class="badge #(u.role)">#(u.role)</span></td>
             <td>#(u.createdAt)</td>
+            #if(page.role == "demo"):
+            <td><small class="muted">Disabled in demo</small></td>
+            <td class="actions"></td>
+            #else:
             <td>
                 <form class="mini" method="post" action="/staff/#(u.id)/password">
                     <input type="password" name="password" placeholder="New password" minlength="6" autocomplete="new-password" required>
@@ -32,12 +40,14 @@
                 <small class="muted">You</small>
                 #endif
             </td>
+            #endif
         </tr>
         #endfor
         </tbody>
     </table>
 </div>
 
+#if(page.role != "demo"):
 <form class="card form-grid" method="post" action="/staff">
     <h2 class="wide">Add a staff member</h2>
     <label class="field"><span>Full name</span><input type="text" name="fullName" maxlength="100" required></label>
@@ -52,5 +62,6 @@
     </label>
     <div class="form-actions wide"><button class="btn primary" type="submit">Add staff member</button></div>
 </form>
+#endif
 #endexport
 #endextend

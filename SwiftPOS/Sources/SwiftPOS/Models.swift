@@ -16,7 +16,7 @@ struct StaffUser: Content {
         username = r.stringValue("username")
         fullName = r.stringValue("full_name")
         role = r.stringValue("role")
-        isAdmin = r.stringValue("role") == "admin"
+        isAdmin = r.stringValue("role") == "admin" || r.stringValue("role") == "demo"
         createdAt = r.stringValue("created")
     }
 }

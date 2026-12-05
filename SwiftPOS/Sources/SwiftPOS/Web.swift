@@ -8,7 +8,9 @@ struct SessionUser {
     let username: String
     let fullName: String
     let role: String
-    var isAdmin: Bool { role == "admin" }
+    /// The demo role gets every admin feature; only real admins manage accounts.
+    var isAdmin: Bool { role == "admin" || role == "demo" }
+    var canManageStaff: Bool { role == "admin" }
 
     /// Cashiers can discount up to 10%; admins up to 100%.
     var maxDiscountPercent: Int { isAdmin ? 100 : 10 }
@@ -104,6 +106,18 @@ struct AdminMiddleware: AsyncMiddleware {
     func respond(to request: Request, chainingTo next: AsyncResponder) async throws -> Response {
         guard let user = request.sessionUser, user.isAdmin else {
             throw Abort(.forbidden, reason: "This area is for administrators only")
+        }
+        return try await next.respond(to: request)
+    }
+}
+
+/// Adding staff, resetting passwords and removing people are for real admins only.
+/// The public demo role can look around but cannot touch accounts.
+struct AccountChangeMiddleware: AsyncMiddleware {
+    func respond(to request: Request, chainingTo next: AsyncResponder) async throws -> Response {
+        guard let user = request.sessionUser else { throw Abort(.unauthorized) }
+        guard user.canManageStaff else {
+            return request.back("/staff", err: "Account changes are turned off in the demo")
         }
         return try await next.respond(to: request)
     }

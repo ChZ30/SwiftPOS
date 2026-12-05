@@ -139,8 +139,26 @@ struct Store {
             )
             try await q(
                 "INSERT INTO pos_users (username, full_name, password_hash, role) VALUES (?, ?, ?, 'cashier')",
-                [.s("cashier"), .s("Demo Cashier"), .s(try Bcrypt.hash("cashier123"))]
+                [.s("cashier"), .s("Demo Cashier"), .s(try Bcrypt.hash(Environment.get("CASHIER_PASSWORD") ?? "cashier123"))]
             )
+        }
+
+        // Optional public demo login: every admin feature except account changes.
+        // Set DEMO_PASSWORD to create it (or to refresh its password on each start).
+        if let demoPassword = Environment.get("DEMO_PASSWORD"), demoPassword.count >= 6 {
+            let demoHash = try Bcrypt.hash(demoPassword)
+            let existing = try await q("SELECT id FROM pos_users WHERE username = 'demo'")
+            if existing.first == nil {
+                try await q(
+                    "INSERT INTO pos_users (username, full_name, password_hash, role) VALUES (?, ?, ?, 'demo')",
+                    [.s("demo"), .s("Demo Visitor"), .s(demoHash)]
+                )
+            } else {
+                try await q(
+                    "UPDATE pos_users SET password_hash = ?, role = 'demo' WHERE username = 'demo'",
+                    [.s(demoHash)]
+                )
+            }
         }
 
         // Seed a demo catalogue on first run.
