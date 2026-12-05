@@ -19,7 +19,7 @@
 <article class="receipt">
     <div class="receipt-head">
         <strong>#(business)</strong>
-        <span>Official receipt</span>
+        <span>Sales receipt</span>
         <span>#(order.orderNo)</span>
         <span>#(order.createdAt)</span>
         #if(order.isVoided):
