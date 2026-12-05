@@ -1,949 +1,284 @@
-# swift
+# SwiftPOS
 
-1. Prerequisites
-A GitHub account to use Codespaces (recommended para magamit sa Windows)
+A small-business point-of-sale and inventory system written in Swift with **Vapor 4**, **MySQL** ([MySQLKit](https://github.com/vapor/mysql-kit)) and **Leaf** templates.
 
-Optional: Swift 6.0+ and MySQL 8.0 installed if running locally (pang linux / MacOS)
+Built as a portfolio project that goes beyond CRUD: it handles real shop concerns like stock locking, discounts with role limits, VAT-inclusive pricing, receipts and reporting.
 
-2. Create a GitHub Repository
-Log in to GitHub.
+![Register](docs/screenshots/03-register.jpg)
 
-Click the + icon (top right) → New repository.
+## Contents
 
-Name it "swift", make it Public (or Private if you prefer).
+- [Tech stack](#tech-stack)
+- [Features](#features)
+- [Getting started](#getting-started)
+- [User manual](#user-manual)
+- [Engineering highlights](#engineering-highlights)
+- [Configuration](#configuration)
+- [Project layout](#project-layout)
+- [Known limitations](#known-limitations)
+- [Roadmap](#roadmap)
 
-Do not initialize with a README (you can add one later).
+## Tech stack
 
-Click Create repository.
+| Layer | Choice |
+|---|---|
+| Language | Swift (swift-tools-version 5.9, built with the 6.0.2 toolchain) |
+| Web framework | Vapor 4 |
+| Templates | Leaf |
+| Database | MySQL 8 via MySQLKit (pure Swift driver) |
+| Auth | Cookie sessions, bcrypt password hashing |
+| Dev environment | GitHub Codespaces + Docker |
 
-3. Launch a Codespace
-On the repository page, click the green Code button.
+## Features
 
-Select the Codespaces tab → Create codespace on main.
+**Register**
+- Touch-friendly product grid with category chips and instant search
+- Barcode-scanner friendly: type or scan a SKU and press Enter to add it
+- Quantity steppers that respect live stock
+- Discounts (percent or fixed peso) with a role-based limit (cashiers 10%, admins 100%)
+- VAT-inclusive pricing (default 12%), shown on the receipt
+- Cash (quick-tender buttons and change), Card and GCash payments
+- Printable receipts with order numbers like `SP-000042`
 
-Wait a minute for the environment to build. You’ll get a full VS Code in your browser.
+**Back office (admin)**
+- Dashboard: today / 7-day sales, estimated profit, best sellers, low-stock alerts, recent orders
+- Products: SKU, category, price, cost, margin, stock, low-stock threshold, quick restock, archive/restore, category management
+- Orders: filter by date and status; void an order and stock is restored automatically
+- Reports: date range, payment-method split, top products, daily sales chart, CSV export
+- Staff: create cashiers/admins, reset passwords, remove accounts
 
-4. Install Swift in the Codespace
-Open the terminal in VS Code (Ctrl + `).
+## Getting started
 
-Check Ubuntu Version
-lsb_release -a
+### Prerequisites
 
-Cleanup:
+- A Swift toolchain (6.0.x used here) on Linux or macOS
+- Docker, for MySQL
 
-sudo rm -f /etc/apt/sources.list.d/swift.list
+No `libmysqlclient-dev` is needed; MySQLKit is pure Swift.
 
-Run:
+### 1. Start MySQL
 
-⚠️ For codes that include “/workspaces/swift/”, CHANGE "swift" into your REPOSITORY NAME ⚠️
+```bash
+docker start mysql-demo || docker run --name mysql-demo \
+  -e MYSQL_ROOT_PASSWORD=secret -e MYSQL_DATABASE=testdb \
+  -p 3306:3306 -d mysql:8.0
+```
 
-cd /workspaces/swift
+Wait about 20 seconds, then check it is up:
 
-Choose the URL based on your Ubuntu version:
+```bash
+docker exec mysql-demo mysqladmin ping -u root -psecret   # "mysqld is alive"
+```
 
-⚠️ For Ubuntu 24.04:
+### 2. Run the app
 
-wget https://download.swift.org/swift-6.0.2-release/ubuntu2404/swift-6.0.2-RELEASE/swift-6.0.2-RELEASE-ubuntu24.04.tar.gz
-tar xzf swift-6.0.2-RELEASE-ubuntu24.04.tar.gz
-echo 'export PATH=/workspaces/swift/swift-6.0.2-RELEASE-ubuntu24.04/usr/bin:$PATH' >> ~/.bashrc
+From the folder that contains `Package.swift`:
 
-⚠️ For codes that include “/workspaces/swift/”, CHANGE "swift" into your REPOSITORY NAME ⚠️
-
-⚠️ For Ubuntu 22.04:
-
-wget https://download.swift.org/swift-6.0.2-release/ubuntu2204/swift-6.0.2-RELEASE/swift-6.0.2-RELEASE-ubuntu22.04.tar.gz
-tar xzf swift-6.0.2-RELEASE-ubuntu22.04.tar.gz
-echo 'export PATH=/workspaces/swift/swift-6.0.2-RELEASE-ubuntu22.04/usr/bin:$PATH' >> ~/.bashrc
-
-Then reload your shell configuration:
-
-source ~/.bashrc
-
-Verify Swift Installation:
-
-swift --version
-
-You should see output like Swift version 6.0.2 (swift-6.0.2-RELEASE).
-
-5. Install MySQL Client Libraries
-
-sudo apt-get install -y libmysqlclient-dev
-
-These are needed for Swift packages that interact with MySQL.
-
-6. Create the Swift Project
-
-cd ~
-mkdir MySQLDemo
-cd MySQLDemo
-swift package init --type executable
-
-7. Edit Package.swift to Add Dependencies
-Open Package.swift and replace its content with the final version (provided in the video). It will include:
-
-vapor – web framework
-
-mysql-kit – MySQL driver
-
-leaf – templating engine
-
-Code for “Package.swift”:
-
-cat > Package.swift << 'EOF'
-// swift-tools-version:5.7
-import PackageDescription
-
-let package = Package(
-    name: "MySQLDemo",
-    platforms: [.macOS(.v12)],
-    dependencies: [
-        .package(url: "https://github.com/vapor/vapor.git", from: "4.0.0"),
-        .package(url: "https://github.com/vapor/mysql-kit.git", from: "4.0.0"),
-        .package(url: "https://github.com/vapor/leaf.git", from: "4.0.0")
-    ],
-    targets: [
-        .executableTarget(
-            name: "MySQLDemo",
-            dependencies: [
-                .product(name: "Vapor", package: "vapor"),
-                .product(name: "MySQLKit", package: "mysql-kit"),
-                .product(name: "Leaf", package: "leaf")
-            ],
-            path: "Sources/MySQLDemo"
-        )
-    ]
-)
-EOF
-
-After saving, run:
-
-swift package resolve
-
-Note that this will take a couple of minutes.
-
-8. Set Up MySQL Using Docker
-
-8.1 Start the MySQL Container
-If the container doesn't exist yet, create it with:
-
-docker run --name mysql-demo -e MYSQL_ROOT_PASSWORD=secret -e MYSQL_DATABASE=testdb -p 3306:3306 -d mysql:8.0
-
-Wait about 10–15 seconds for MySQL to fully initialize.
-
-If the container already exists (e.g., from a previous session), just start it:
-
-docker start mysql-demo
-
-8.2 Connect to MySQL and Create Tables
-
-WAIT AROUND 1 MINUTE OR SO, then run:
-
-docker exec -it mysql-demo mysql -u root -p
-
-Enter the password: secret 💡(even if nothing appears to be typing, JUST TYPE IT)
-
-Once inside the MySQL prompt (mysql>), paste the following SQL:
-
-CREATE DATABASE IF NOT EXISTS testdb;
-USE testdb;
-
-CREATE TABLE users (
-    id INT AUTO_INCREMENT PRIMARY KEY,
-    username VARCHAR(50) UNIQUE NOT NULL,
-    password VARCHAR(255) NOT NULL
-);
-
-INSERT INTO users (username, password) VALUES ('admin', 'secret');
-
-CREATE TABLE items (
-    id INT AUTO_INCREMENT PRIMARY KEY,
-    name VARCHAR(255) NOT NULL,
-    description TEXT,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-);
-
-Each command should show Query OK. After finishing, type:
-
-exit
-
-💡 Note: The application can create these tables automatically the first time you sign up or add an item, but running the SQL manually ensures everything is set up correctly and gives you full control.
-
-9. Create the Swift Source Files
-After initializing the project (step 6), you'll have a Sources/MySQLDemo/ folder containing main.swift. Now add the remaining files:
-
-Navigate to the source folder:
-
-cd Sources/MySQLDemo
-
-If you already have a project but the Sources/MySQLDemo folder is missing:
-
-cd ~/MySQLDemo
-mkdir -p Sources/MySQLDemo
-
-Then create each empty file with touch:
-
-touch configure.swift routes.swift ItemManager.swift User.swift AuthMiddleware.swift
-
-Now open each file in the editor (e.g., nano configure.swift) and paste the code from the video.
-
-main.swift: 
-
-cat > Sources/MySQLDemo/main.swift << 'EOF'
-import Vapor
-
-var env = try Environment.detect()
-try LoggingSystem.bootstrap(from: &env)
-let app = Application(env)
-defer { app.shutdown() }
-
-try configure(app)
-try routes(app)
-try app.run()
-EOF
-
-Configure.swift:
-
-cat > Sources/MySQLDemo/configure.swift << 'EOF'
-import Vapor
-import MySQLKit
-import Leaf
-
-extension Application {
-    private struct ItemManagerKey: StorageKey {
-        typealias Value = ItemManager
-    }
-    var itemManager: ItemManager {
-        get {
-            guard let manager = self.storage[ItemManagerKey.self] else {
-                fatalError("ItemManager not configured")
-            }
-            return manager
-        }
-        set { self.storage[ItemManagerKey.self] = newValue }
-    }
-
-    private struct UserAuthKey: StorageKey {
-        typealias Value = UserAuthenticator
-    }
-    var userAuth: UserAuthenticator {
-        get {
-            guard let auth = self.storage[UserAuthKey.self] else {
-                fatalError("UserAuthenticator not configured")
-            }
-            return auth
-        }
-        set { self.storage[UserAuthKey.self] = newValue }
-    }
-
-    struct ConnectionPoolStorageKey: StorageKey {
-        typealias Value = EventLoopGroupConnectionPool<MySQLConnectionSource>
-    }
-}
-
-func configure(_ app: Application) throws {
-    app.views.use(.leaf)
-    app.middleware.use(app.sessions.middleware)
-    app.sessions.use(.memory)
-
-    let configuration = MySQLConfiguration(
-        hostname: Environment.get("DB_HOST") ?? "127.0.0.1",
-        port: Environment.get("DB_PORT").flatMap(Int.init) ?? 3306,
-        username: Environment.get("DB_USER") ?? "root",
-        password: Environment.get("DB_PASSWORD") ?? "secret",
-        database: Environment.get("DB_NAME") ?? "testdb",
-        tlsConfiguration: nil
-    )
-
-    let pools = EventLoopGroupConnectionPool(
-        source: MySQLConnectionSource(configuration: configuration),
-        on: app.eventLoopGroup
-    )
-
-    app.storage[Application.ConnectionPoolStorageKey.self] = pools
-    app.lifecycle.use(ConnectionPoolCleanup())
-
-    let db = pools.database(logger: Logger(label: "mysql"))
-    app.itemManager = ItemManager(db: db)
-    app.userAuth = UserAuthenticator(db: db)
-}
-
-struct ConnectionPoolCleanup: LifecycleHandler {
-    func shutdown(_ application: Application) throws {
-        try application.storage[Application.ConnectionPoolStorageKey.self]?.syncShutdownGracefully()
-    }
-}
-EOF
-
-routes.swift:
-
-cat > Sources/MySQLDemo/routes.swift << 'EOF'
-import Vapor
-
-struct IndexContext: Encodable {
-    let items: [Item]
-    let searchTerm: String
-    let username: String?
-}
-
-struct EditContext: Encodable {
-    let item: Item
-    let username: String?
-}
-
-func routes(_ app: Application) throws {
-    let manager = app.itemManager
-    let auth = app.userAuth
-
-    // Login
-    app.get("login") { req async throws -> View in
-        let error = req.query["error"] ?? ""
-        let registered = req.query["registered"] ?? ""
-        return try await req.view.render("login", ["error": error, "registered": registered])
-    }
-
-    app.post("login") { req async throws -> Response in
-        struct LoginData: Content {
-            var username: String
-            var password: String
-        }
-        let data = try req.content.decode(LoginData.self)
-        let user = try await auth.authenticate(username: data.username, password: data.password).get()
-        if let user = user {
-            req.session.data["userId"] = String(user.id)
-            req.session.data["username"] = user.username
-            return req.redirect(to: "/")
-        } else {
-            return req.redirect(to: "/login?error=Invalid%20username%20or%20password")
-        }
-    }
-
-    // Signup
-    app.get("signup") { req async throws -> View in
-        let error = req.query["error"] ?? ""
-        return try await req.view.render("signup", ["error": error])
-    }
-
-    app.post("signup") { req async throws -> Response in
-        struct SignupData: Content {
-            var username: String
-            var password: String
-        }
-        let data = try req.content.decode(SignupData.self)
-        let newUser = try await auth.createUser(username: data.username, password: data.password).get()
-        if let user = newUser {
-            req.session.data["userId"] = String(user.id)
-            req.session.data["username"] = user.username
-            return req.redirect(to: "/")
-        } else {
-            return req.redirect(to: "/signup?error=Username%20already%20taken")
-        }
-    }
-
-    // Logout
-    app.get("logout") { req -> Response in
-        req.session.destroy()
-        return req.redirect(to: "/login")
-    }
-
-    // Protected routes
-    let protected = app.grouped(AuthMiddleware())
-
-    protected.get { req async throws -> View in
-        let items = try await manager.searchItems(term: "").get()
-        let username = req.session.data["username"]
-        let context = IndexContext(items: items, searchTerm: "", username: username)
-        return try await req.view.render("index", context)
-    }
-
-    protected.get("search") { req async throws -> View in
-        let term = req.query["term"] ?? ""
-        let items = try await manager.searchItems(term: term).get()
-        let username = req.session.data["username"]
-        let context = IndexContext(items: items, searchTerm: term, username: username)
-        return try await req.view.render("index", context)
-    }
-
-    protected.get("add") { req async throws -> View in
-        let username = req.session.data["username"]
-        return try await req.view.render("add", ["username": username])
-    }
-
-    protected.post("add") { req async throws -> Response in
-        struct AddData: Content {
-            var name: String
-            var description: String?
-        }
-        let data = try req.content.decode(AddData.self)
-        try await manager.addItem(name: data.name, description: data.description).get()
-        return req.redirect(to: "/")
-    }
-
-    protected.get("edit", ":id") { req async throws -> View in
-        guard let id = req.parameters.get("id", as: Int.self) else {
-            throw Abort(.badRequest)
-        }
-        guard let item = try await manager.getItem(id: id).get() else {
-            throw Abort(.notFound)
-        }
-        let username = req.session.data["username"]
-        let context = EditContext(item: item, username: username)
-        return try await req.view.render("edit", context)
-    }
-
-    protected.post("edit", ":id") { req async throws -> Response in
-        struct EditData: Content {
-            var name: String?
-            var description: String?
-        }
-        guard let id = req.parameters.get("id", as: Int.self) else {
-            throw Abort(.badRequest)
-        }
-        let data = try req.content.decode(EditData.self)
-        try await manager.updateItem(id: id, name: data.name, description: data.description).get()
-        return req.redirect(to: "/")
-    }
-
-    protected.post("delete", ":id") { req async throws -> Response in
-        guard let id = req.parameters.get("id", as: Int.self) else {
-            throw Abort(.badRequest)
-        }
-        try await manager.deleteItem(id: id).get()
-        return req.redirect(to: "/")
-    }
-}
-EOF
-
-ItemManager.swift:
-
-cat > Sources/MySQLDemo/ItemManager.swift << 'EOF'
-import MySQLKit
-import NIOCore
-
-typealias Database = MySQLDatabase
-
-struct Item: Codable {
-    let id: Int
-    let name: String
-    let description: String?
-}
-
-struct ItemManager {
-    let db: Database
-
-    func addItem(name: String, description: String?) -> EventLoopFuture<Void> {
-        let descValue = description != nil ? "'\(description!)'" : "NULL"
-        let insert = """
-            INSERT INTO items (name, description)
-            VALUES ('\(name)', \(descValue))
-        """
-        return db.simpleQuery(insert).map { _ in }
-    }
-
-    func updateItem(id: Int, name: String?, description: String?) -> EventLoopFuture<Void> {
-        var updates: [String] = []
-        if let newName = name, !newName.isEmpty {
-            updates.append("name = '\(newName)'")
-        }
-        if let newDesc = description {
-            updates.append("description = '\(newDesc)'")
-        }
-        guard !updates.isEmpty else {
-            return db.eventLoop.makeSucceededFuture(())
-        }
-        let setClause = updates.joined(separator: ", ")
-        let query = "UPDATE items SET \(setClause) WHERE id = \(id)"
-        return db.simpleQuery(query).map { _ in }
-    }
-
-    func deleteItem(id: Int) -> EventLoopFuture<Void> {
-        let query = "DELETE FROM items WHERE id = \(id)"
-        return db.simpleQuery(query).map { _ in }
-    }
-
-    func getItem(id: Int) -> EventLoopFuture<Item?> {
-        let query = "SELECT id, name, description FROM items WHERE id = \(id)"
-        return db.simpleQuery(query).map { rows in
-            guard let row = rows.first,
-                  let id = row.column("id")?.int,
-                  let name = row.column("name")?.string else { return nil }
-            let description = row.column("description")?.string
-            return Item(id: id, name: name, description: description)
-        }
-    }
-
-    func searchItems(term: String) -> EventLoopFuture<[Item]> {
-        let query = """
-            SELECT id, name, description FROM items
-            WHERE name LIKE '%\(term)%' OR description LIKE '%\(term)%'
-        """
-        return db.simpleQuery(query).map { rows in
-            rows.compactMap { row in
-                guard let id = row.column("id")?.int,
-                      let name = row.column("name")?.string else { return nil }
-                let description = row.column("description")?.string
-                return Item(id: id, name: name, description: description)
-            }
-        }
-    }
-}
-EOF
-
-User.swift:
-
-cat > Sources/MySQLDemo/User.swift << 'EOF'
-import Vapor
-import MySQLKit
-
-struct User: Content {
-    let id: Int
-    let username: String
-}
-
-struct UserAuthenticator {
-    let db: MySQLDatabase
-
-    func authenticate(username: String, password: String) -> EventLoopFuture<User?> {
-        let query = "SELECT id, username FROM users WHERE username = '\(username)' AND password = '\(password)'"
-        return db.simpleQuery(query).map { rows in
-            guard let row = rows.first,
-                  let id = row.column("id")?.int,
-                  let username = row.column("username")?.string else {
-                return nil
-            }
-            return User(id: id, username: username)
-        }
-    }
-
-    func createUser(username: String, password: String) -> EventLoopFuture<User?> {
-        let checkQuery = "SELECT id FROM users WHERE username = '\(username)'"
-        return db.simpleQuery(checkQuery).flatMap { rows in
-            if !rows.isEmpty {
-                return db.eventLoop.makeSucceededFuture(nil)
-            }
-            let insertQuery = "INSERT INTO users (username, password) VALUES ('\(username)', '\(password)')"
-            return db.simpleQuery(insertQuery).flatMap { _ in
-                let selectQuery = "SELECT id, username FROM users WHERE username = '\(username)'"
-                return db.simpleQuery(selectQuery).map { rows in
-                    guard let row = rows.first,
-                          let id = row.column("id")?.int,
-                          let username = row.column("username")?.string else {
-                        return nil
-                    }
-                    return User(id: id, username: username)
-                }
-            }
-        }
-    }
-}
-EOF
-
-AuthMiddleware.swift:
-
-cat > Sources/MySQLDemo/AuthMiddleware.swift << 'EOF'
-import Vapor
-
-struct AuthMiddleware: Middleware {
-    func respond(to request: Request, chainingTo next: Responder) -> EventLoopFuture<Response> {
-        if request.session.data["userId"] != nil {
-            return next.respond(to: request)
-        } else {
-            return request.eventLoop.makeSucceededFuture(
-                request.redirect(to: "/login")
-            )
-        }
-    }
-}
-EOF
-
-💡 Video Note: The exact code for each file will be shown in the video. You can pause and copy it directly. Alternatively, the code is available in the video description or a linked gist.
-
-10. Create Leaf Templates
-Create the directory:
-
-mkdir -p Resources/Views
-
-login.leaf:
-
-cat > Resources/Views/login.leaf << 'EOF'
-<!DOCTYPE html>
-<html>
-<head>
-    <title>Login</title>
-    <style>
-        body { font-family: Arial, sans-serif; margin: 20px; }
-        .button {
-            display: inline-block;
-            padding: 6px 12px;
-            margin: 2px;
-            background-color: #007bff;
-            color: white;
-            text-decoration: none;
-            border: none;
-            border-radius: 4px;
-            cursor: pointer;
-            font-size: 14px;
-        }
-        .button:hover { background-color: #0056b3; }
-        input { margin-bottom: 10px; }
-        .error { color: red; }
-        .success { color: green; }
-    </style>
-</head>
-<body>
-    <h1>Login</h1>
-    #if(error):
-        <p class="error">#(error)</p>
-    #endif
-    #if(registered):
-        <p class="success">#(registered)</p>
-    #endif
-    <form action="/login" method="post">
-        <label>Username:</label><br>
-        <input type="text" name="username" required><br>
-        <label>Password:</label><br>
-        <input type="password" name="password" required><br>
-        <button type="submit" class="button">Login</button>
-    </form>
-    <p>Don't have an account? <a href="/signup" class="button">Sign up</a></p>
-</body>
-</html>
-EOF
-
-signup.leaf:
-
-cat > Resources/Views/signup.leaf << 'EOF'
-<!DOCTYPE html>
-<html>
-<head>
-    <title>Sign Up</title>
-    <style>
-        body { font-family: Arial, sans-serif; margin: 20px; }
-        .button {
-            display: inline-block;
-            padding: 6px 12px;
-            margin: 2px;
-            background-color: #007bff;
-            color: white;
-            text-decoration: none;
-            border: none;
-            border-radius: 4px;
-            cursor: pointer;
-            font-size: 14px;
-        }
-        .button:hover { background-color: #0056b3; }
-        .button.cancel { background-color: #6c757d; }
-        .button.cancel:hover { background-color: #5a6268; }
-        input { margin-bottom: 10px; }
-        .error { color: red; }
-    </style>
-</head>
-<body>
-    <h1>Create an Account</h1>
-    #if(error):
-        <p class="error">#(error)</p>
-    #endif
-    <form action="/signup" method="post">
-        <label>Username:</label><br>
-        <input type="text" name="username" required><br>
-        <label>Password:</label><br>
-        <input type="password" name="password" required><br>
-        <button type="submit" class="button">Sign Up</button>
-    </form>
-    <p>Already have an account? <a href="/login" class="button cancel">Log in</a></p>
-</body>
-</html>
-EOF
-
-index.leaf:
-
-cat > Resources/Views/index.leaf << 'EOF'
-<!DOCTYPE html>
-<html>
-<head>
-    <title>Item Management</title>
-    <style>
-        body { font-family: Arial, sans-serif; margin: 20px; }
-        table { border-collapse: collapse; width: 100%; }
-        th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
-        th { background-color: #f2f2f2; }
-        .button {
-            display: inline-block;
-            padding: 6px 12px;
-            margin: 2px;
-            background-color: #007bff;
-            color: white;
-            text-decoration: none;
-            border: none;
-            border-radius: 4px;
-            cursor: pointer;
-            font-size: 14px;
-        }
-        .button:hover { background-color: #0056b3; }
-        .button.delete { background-color: #dc3545; }
-        .button.delete:hover { background-color: #b02a37; }
-        .button.search { background-color: #28a745; }
-        .button.search:hover { background-color: #1e7e34; }
-        .button.add { background-color: #28a745; }
-        .button.add:hover { background-color: #1e7e34; }
-        form { display: inline; }
-        .search-row {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            margin-bottom: 20px;
-            flex-wrap: wrap;
-        }
-        .search-row input[type="text"] {
-            padding: 6px 8px;
-            font-size: 14px;
-            border: 1px solid #ccc;
-            border-radius: 4px;
-            width: 200px;
-        }
-        .search-row form {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            margin: 0;
-        }
-    </style>
-</head>
-<body>
-    #if(username):
-        <p>Logged in as #(username) | <a href="/logout" class="button">Logout</a></p>
-    #endif
-    <h1>Item Management</h1>
-
-    <div class="search-row">
-        <form action="/search" method="get">
-            <input type="text" name="term" placeholder="Search..." value="#(searchTerm)">
-            <button type="submit" class="button search">Search</button>
-            <a href="/" class="button">Clear</a>
-        </form>
-        <a href="/add" class="button add">Add Item</a>
-    </div>
-
-    <table>
-        <tr>
-            <th>ID</th>
-            <th>Name</th>
-            <th>Description</th>
-            <th>Actions</th>
-        </tr>
-        #for(item in items):
-        <tr>
-            <td>#(item.id)</td>
-            <td>#(item.name)</td>
-            <td>
-                #if(item.description):
-                    #(item.description)
-                #else:
-                    —
-                #endif
-            </td>
-            <td>
-                <a href="/edit/#(item.id)" class="button">Edit</a>
-                <form action="/delete/#(item.id)" method="post" style="display:inline;">
-                    <button type="submit" class="button delete" onclick="return confirm('Delete this item?')">Delete</button>
-                </form>
-            </td>
-        </tr>
-        #endfor
-    </table>
-</body>
-</html>
-EOF
-
-add.leaf:
-
-cat > Resources/Views/add.leaf << 'EOF'
-<!DOCTYPE html>
-<html>
-<head>
-    <title>Add Item</title>
-    <style>
-        body { font-family: Arial, sans-serif; margin: 20px; }
-        .button {
-            display: inline-block;
-            padding: 6px 12px;
-            margin: 2px;
-            background-color: #007bff;
-            color: white;
-            text-decoration: none;
-            border: none;
-            border-radius: 4px;
-            cursor: pointer;
-            font-size: 14px;
-        }
-        .button:hover { background-color: #0056b3; }
-        .button.cancel { background-color: #6c757d; }
-        .button.cancel:hover { background-color: #5a6268; }
-        input, textarea { margin-bottom: 10px; }
-    </style>
-</head>
-<body>
-    #if(username):
-        <p>Logged in as #(username) | <a href="/logout" class="button">Logout</a></p>
-    #endif
-    <h1>Add New Item</h1>
-    <form action="/add" method="post">
-        <label>Name:</label><br>
-        <input type="text" name="name" required><br>
-        <label>Description (optional):</label><br>
-        <textarea name="description"></textarea><br>
-        <button type="submit" class="button">Add Item</button>
-        <a href="/" class="button cancel">Cancel</a>
-    </form>
-</body>
-</html>
-EOF
-
-edit.leaf:
-
-cat > Resources/Views/edit.leaf << 'EOF'
-<!DOCTYPE html>
-<html>
-<head>
-    <title>Edit Item</title>
-    <style>
-        body { font-family: Arial, sans-serif; margin: 20px; }
-        .button {
-            display: inline-block;
-            padding: 6px 12px;
-            margin: 2px;
-            background-color: #007bff;
-            color: white;
-            text-decoration: none;
-            border: none;
-            border-radius: 4px;
-            cursor: pointer;
-            font-size: 14px;
-        }
-        .button:hover { background-color: #0056b3; }
-        .button.cancel { background-color: #6c757d; }
-        .button.cancel:hover { background-color: #5a6268; }
-        input, textarea { margin-bottom: 10px; width: 300px; }
-    </style>
-</head>
-<body>
-    #if(username):
-        <p>Logged in as #(username) | <a href="/logout" class="button">Logout</a></p>
-    #endif
-    <h1>Edit Item</h1>
-    <form action="/edit/#(item.id)" method="post">
-        <label>Name:</label><br>
-        <input type="text" name="name" value="#(item.name)"><br>
-        <label>Description:</label><br>
-        <textarea name="description">#(item.description)</textarea><br>
-        <button type="submit" class="button">Update Item</button>
-        <a href="/" class="button cancel">Cancel</a>
-    </form>
-</body>
-</html>
-EOF
-
-11. Build and Run the App
-
+```bash
 swift build
 swift run
+```
 
-SUPER TAGAL nito kaya abang muna
+The first build takes a few minutes while dependencies download. Open port **8080** (in Codespaces, click *Open in Browser* on the pop-up, or use the Ports tab).
 
-The server starts on port 8080. In Codespaces, a pop‑up will appear – click Open in Browser to see the app.
+### 3. Sign in
 
-12. Test the Application
-Login: Use admin / secret (or sign up a new user).
+| Role | Username | Password |
+|---|---|---|
+| Admin | `admin` | `admin123` |
+| Cashier | `cashier` | `cashier123` |
 
-Add items: Fill in name and description.
+> These are demo credentials seeded on first boot. Set `ADMIN_PASSWORD` before the first run, and change passwords under **Staff**, for anything beyond local use.
 
-Edit items: Click Edit, modify, and save.
+Tables and demo data (products, categories, users) are created automatically on first boot. The app uses its own tables (`pos_users`, `products`, `orders`, ...) and does not touch the old MySQLDemo tables.
 
-Delete items: Click Delete and confirm.
+### Troubleshooting
 
-Search: Enter a term in the search box.
+```bash
+# Codespace restarted? Make sure MySQL is running
+docker ps | grep mysql-demo || docker start mysql-demo
 
-Logout: Click Logout.
+# Build acting up? Clean and rebuild
+swift package clean && rm -rf .build && swift build
+```
 
-Error messages (wrong login, duplicate signup) appear on the page.
+`error: Could not find Package.swift` means you are in the wrong folder. Find it with `find . -name Package.swift -not -path "*/.build/*"`.
 
-Default Login
-After setup, you can log in with:
+---
 
-Username: admin
+## User manual
 
-Password: secret
+### 1. Signing in
 
-You can also create new accounts via the Sign up link.
+![Login](docs/screenshots/01-login.jpg)
 
-13. Commit and Push to GitHub
+1. Open the app in your browser (port 8080).
+2. Enter your **username** and **password**, then click **Sign in**.
+3. Cashiers land on the register; admins land on the dashboard.
+4. Wrong credentials show an error message above the form.
+5. To end your session, click **Log out** at the bottom of the left sidebar.
 
-⚠️ For codes that include “/workspaces/swift/”, CHANGE "swift" into your REPOSITORY NAME ⚠️
+### 2. Navigating the app
 
-Move the project into the repository:
+The left sidebar is your main navigation:
 
-mv ~/MySQLDemo /workspaces/swift/
+| Menu item | Who sees it | What it is for |
+|---|---|---|
+| Dashboard | Admin | Shop performance at a glance |
+| Point of Sale | Everyone | Ringing up sales |
+| Orders | Everyone (cashiers see their own) | Past orders and receipts |
+| Products | Admin | Catalogue and inventory |
+| Reports | Admin | Sales analysis and CSV export |
+| Staff | Admin | User accounts |
 
-Go to the repository root (if you're not already there):
+Your name and role are shown at the bottom of the sidebar, above **Log out**.
 
-cd /workspaces/swift
+### 3. Dashboard (admin)
 
-Create or edit .gitignore:
+![Dashboard](docs/screenshots/02-dashboard.jpg)
 
-nano .gitignore
+The dashboard summarises how the shop is doing today and over the last 7 days:
 
-Paste the following content:
+- **Summary cards:** today's sales, last 7 days, estimated profit (after VAT and product cost) and the number of low-stock items
+- **Sales, last 7 days:** a bar chart of daily sales
+- **Best sellers:** top products by units sold
+- **Needs restocking:** products at or below their low-stock threshold. Click **Manage** to go to Products
+- **Recent orders:** the latest orders; click an order number to open its receipt. **All orders** opens the full list
+- **Open register** (top right) jumps straight to the Point of Sale
 
-.build/
-Packages/
-.swiftpm/
-*.tar.gz
+### 4. Point of Sale (register)
 
-Press (Ctrl + S) and  (Ctrl + X)
+![Register](docs/screenshots/03-register.jpg)
 
-Add your project folder (and any other files you want to push):
+**Adding items**
+1. Click a product tile to add it to **Current sale**. Tiles show the price and remaining stock.
+2. Use the category chips (All items, Coffee, Meals, ...) to filter the grid.
+3. Type in the search box, or scan a barcode and press **Enter**, to add by name or SKU. Press `/` to jump to the search box.
+4. Use **-** and **+** in the cart to change quantities. You cannot add more than the available stock. Items with no stock are greyed out and marked **Out of stock**.
+5. **Clear** empties the cart.
 
-git add MySQLDemo
+**Discounts**
+1. Choose **Discount %** or a fixed amount from the dropdown and enter a value.
+2. Cashiers are limited to 10%. Admins can go up to 100%. The server rejects anything above your limit.
 
-Commit and push:
+**Taking payment**
+1. Pick **Cash**, **Card** or **GCash**.
+2. For cash, enter the amount received or use the quick buttons (**Exact**, ₱100, ₱200, ₱500, ₱1000). The change due is shown below.
+3. Click **Charge**. The sale is saved, stock is reduced, and the receipt opens.
 
-git commit -m "Add complete Swift MySQL web app"
-git push
+The totals shown are for convenience only. Prices, discounts and VAT are recalculated on the server when you click Charge.
 
-If this is the first push from this branch, you might need:
+### 5. Orders and receipts
 
-git push -u origin main
+![Receipt](docs/screenshots/04-receipt.jpg)
 
-14. Once everything is done and you want to run the program (if codespace has restarted)
+1. Open **Orders** to see past sales. Admins can filter by date and status.
+2. Click an order to open its receipt: items, subtotal, discount, total, tender, change and the VAT included.
+3. **Print receipt** prints just the receipt.
+4. **Void order** (admin) cancels the order and automatically returns the items to stock. Voided orders are excluded from reports.
+5. **Back** returns to the order list.
 
-In your terminal, run:
+### 6. Products (admin)
 
-docker ps | grep mysql-demo
+![Products](docs/screenshots/05-products.jpg)
 
-If you see no output, the container is not running. Start it:
+- **Search** by product name or SKU. **Clear** resets the list.
+- **New product** adds an item with name, SKU, category, price (VAT-inclusive), cost, starting stock and low-stock threshold.
+- The **Margin** column is calculated from price and cost.
+- The **Stock** badge turns amber when stock is at or below the low-stock threshold, and red when it reaches zero.
+- **Restock:** type a quantity in the box (for example `10`) and click **Apply** to add that many units.
+- **Edit** changes a product's details. **Archive** hides a product from the register without deleting its sales history, and it can be restored later.
 
-docker start mysql-demo
+**Categories**
 
-Run this to test the connection:
+![Categories](docs/screenshots/06-categories.jpg)
 
-docker exec mysql-demo mysqladmin ping -u root -psecret
+At the bottom of the Products page, type a name and click **Add category** to create a new one. The number beside each category is how many products use it. Click **x** to remove a category.
 
-You should see “mysqld is alive”. If not, WAIT A BIT and retry.
+### 7. Reports (admin)
 
-Run it:
+![Reports](docs/screenshots/07-reports.jpg)
 
-cd /workspaces/swift/MySQLDemo
+1. Choose a **From** and **To** date and click **Apply**.
+2. The summary cards show gross sales, average order value, discounts given, VAT collected and estimated profit (sales minus VAT minus product cost). Voided orders are excluded.
+3. **Daily sales** charts each day in the range.
+4. **Export CSV** (top right) downloads the report data for use in Excel or Google Sheets.
 
-swift run
+![Payment methods and top products](docs/screenshots/08-reports-breakdown.jpg)
 
-MySQL is used with Swift with these accomplishments:
+Scroll down for the **Payment methods** split (orders and totals per method) and the **Top products** table (units sold and revenue).
 
-✅ Successfully connected Swift to MySQL using Vapor's MySQLKit
+### 8. Staff (admin)
 
-✅ Created and managed database tables (users and items)
+![Staff](docs/screenshots/09-staff.jpg)
 
-✅ Performed full CRUD operations (add, edit, delete, search)
+- The table lists every account with its name, username, role and creation date.
+- **Add a staff member:** enter a full name, username, password and role (Cashier or Admin), then click **Add staff member**.
+- **Reset password:** type a new password in the row and click **Set**.
+- **Remove** deletes an account. You cannot remove your own account (marked **You**).
+- Roles: **Cashiers** can ring up sales (discounts up to 10%) and see their own orders. **Admins** can do everything.
 
-✅ Handled user authentication with MySQL storing usernames and passwords
+---
 
-✅ The App is running right now with MySQL as its database
+## Engineering highlights
 
+- **Parameterised SQL everywhere.** The first version of this project built queries with string interpolation, which is vulnerable to SQL injection. That was rewritten.
+- **bcrypt password hashing.** The first version stored plain-text passwords.
+- **Money as integer centavos**, never floats, so totals never drift.
+- **Transactional checkout and void** using MySQL transactions with `SELECT ... FOR UPDATE` row locks, so two cashiers cannot oversell the last item.
+- **Server-side pricing.** The browser sends only product ids and quantities; prices, discounts and VAT are computed on the server.
+- **Role-based access control** (cashier vs admin) enforced in middleware, including API routes.
+- **Line-item snapshots** (name, SKU, unit price, unit cost) so history stays correct after prices change.
+- **XSS-safe output.** Leaf auto-escapes, and the register builds its DOM with `textContent`.
+- **Zero-setup database.** Tables and demo data are created automatically on first boot.
+
+## Configuration
+
+All settings are environment variables:
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `DB_HOST` / `DB_PORT` | `127.0.0.1` / `3306` | MySQL location |
+| `DB_USER` / `DB_PASSWORD` / `DB_NAME` | `root` / `secret` / `testdb` | MySQL credentials |
+| `BUSINESS_NAME` | `SwiftPOS Café` | Shown in the sidebar and on receipts |
+| `TAX_RATE` | `12` | VAT percent (prices are VAT-inclusive) |
+| `TZ_OFFSET` | `+08:00` | Shop timezone, used for "today" and reports |
+| `ADMIN_PASSWORD` | `admin123` | Password for the seeded admin (first boot only) |
+
+Example: `BUSINESS_NAME="Kape Kita" TAX_RATE=12 swift run`
+
+## Project layout
+
+```
+Package.swift
+Sources/SwiftPOS/
+  main.swift        entry point
+  configure.swift   Leaf, sessions, MySQL pool, migrations
+  Store.swift       every query + transactional checkout/void
+  Models.swift      view/API models
+  Web.swift         session user, middleware, page helpers, form parsing
+  routes.swift      all routes, grouped by area
+  Support.swift     money, dates, CSV, helpers
+Resources/Views/    Leaf templates
+Public/css, js/     stylesheet and register script (static files)
+docs/screenshots/   images used in this README
+```
+
+## Known limitations
+
+- Sessions are stored in memory, so everyone is logged out when the server restarts
+- No CSRF tokens or login rate limiting yet
+- No automated tests yet
+- Single branch and single till; no shift management
+- Receipts are for demonstration only and are not BIR-registered official receipts
+
+## Roadmap
+
+- [ ] `XCTVapor` tests for pricing, discount limits and the oversell race
+- [ ] CSRF tokens, login rate limiting, secure cookies
+- [ ] Database-backed or Redis session store
+- [ ] Refunds / partial returns and a stock-movement history table
+- [ ] Customer records and loyalty points
+- [ ] Split payments, tips, and shift open/close cash count
+- [ ] Dockerfile + docker-compose for one-command deployment
+- [ ] GitHub Actions CI (build + tests)
