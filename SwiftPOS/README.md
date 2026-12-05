@@ -75,6 +75,7 @@ docker exec mysql-demo mysqladmin ping -u root -psecret   # "mysqld is alive"
 From the folder that contains `Package.swift`:
 
 ```bash
+cd SwiftPOS
 swift build
 swift run
 ```
