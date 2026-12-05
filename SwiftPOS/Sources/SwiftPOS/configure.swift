@@ -1,6 +1,7 @@
 import Vapor
 import MySQLKit
 import Leaf
+import NIOSSL
 
 extension Application {
     private struct StoreKey: StorageKey {
@@ -26,13 +27,18 @@ func configure(_ app: Application) throws {
     app.middleware.use(app.sessions.middleware)
     app.sessions.use(.memory)
 
+    // TLS is required by hosted databases such as TiDB Cloud. Set DB_TLS=true to enable it.
+    let useTLS = Environment.get("DB_TLS")?.lowercased() == "true"
+    let tlsConfiguration: TLSConfiguration? = useTLS ? .makeClientConfiguration() : nil
+    app.logger.info("Database TLS: \(useTLS ? "on" : "off")")
+
     let configuration = MySQLConfiguration(
         hostname: Environment.get("DB_HOST") ?? "127.0.0.1",
         port: Environment.get("DB_PORT").flatMap(Int.init) ?? 3306,
         username: Environment.get("DB_USER") ?? "root",
         password: Environment.get("DB_PASSWORD") ?? "secret",
         database: Environment.get("DB_NAME") ?? "testdb",
-        tlsConfiguration: nil
+        tlsConfiguration: tlsConfiguration
     )
 
     let pools = EventLoopGroupConnectionPool(

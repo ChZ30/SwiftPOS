@@ -67,7 +67,7 @@ struct Store {
                 full_name VARCHAR(100) NOT NULL,
                 password_hash VARCHAR(100) NOT NULL,
                 role VARCHAR(20) NOT NULL DEFAULT 'cashier',
-                created_at DATETIME NOT NULL DEFAULT (UTC_TIMESTAMP())
+                created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
             )
             """,
             """
@@ -87,7 +87,7 @@ struct Store {
                 stock INT NOT NULL DEFAULT 0,
                 low_stock_at INT NOT NULL DEFAULT 5,
                 active TINYINT(1) NOT NULL DEFAULT 1,
-                created_at DATETIME NOT NULL DEFAULT (UTC_TIMESTAMP()),
+                created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
                 FOREIGN KEY (category_id) REFERENCES categories(id) ON DELETE SET NULL
             )
             """,
@@ -103,7 +103,7 @@ struct Store {
                 change_cents INT NOT NULL DEFAULT 0,
                 payment_method VARCHAR(20) NOT NULL,
                 status VARCHAR(20) NOT NULL DEFAULT 'completed',
-                created_at DATETIME NOT NULL DEFAULT (UTC_TIMESTAMP()),
+                created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
                 voided_at DATETIME NULL,
                 INDEX idx_orders_created (created_at),
                 FOREIGN KEY (cashier_id) REFERENCES pos_users(id)
