@@ -12,7 +12,8 @@ Built as a portfolio project that goes beyond CRUD: it handles real shop concern
 
 - Hosted on Render's free tier, so it **sleeps after 15 minutes without visitors**. The first load after that can take about a minute while it wakes up.
 - Data lives in a free TiDB Cloud (MySQL-compatible) database, so it survives restarts.
-- Login details are shared on request: <!-- add your email or LinkedIn here -->. The [user manual](#user-manual) below shows every screen with screenshots.
+- **Demo login:** it is shown under the sign-in form on the live site (the `demo` account). It can use every feature, including the dashboard, products, orders, voiding and reports. Adding staff, resetting passwords and removing people are turned off.
+- The demo data is shared by all visitors and is reset from time to time, so it may look different from the screenshots below. The [user manual](#user-manual) shows every screen.
 
 ## Contents
 
@@ -103,6 +104,8 @@ ADMIN_PASSWORD='choose-a-strong-password' swift run
 
 Then sign in as `admin` with that password. The variable is only read when the account is created, so to change the password later use **Staff** > **Set**. Add other accounts (cashier or admin) from the same page.
 
+To also create a `demo` account (full features, but no account changes), set `DEMO_PASSWORD` before starting. When it is set, the sign-in page shows the demo login.
+
 A sample `cashier` account is also created. Reset its password under **Staff**, or remove it, before exposing the app publicly. Never reuse a real password for a demo.
 
 Tables and demo data (products, categories, users) are created automatically on first boot. The app uses its own tables (`pos_users`, `products`, `orders`, ...) and does not touch the old MySQLDemo tables.
@@ -128,8 +131,8 @@ swift package clean && rm -rf .build && swift build
 ![Login](docs/screenshots/01-login.jpg)
 
 1. Open the app in your browser (port 8080).
-2. Enter your **username** and **password**, then click **Sign in**.
-3. Cashiers land on the register; admins land on the dashboard.
+2. Enter your **username** and **password**, then click **Sign in**. On the live demo, the demo login is shown below the form.
+3. Cashiers land on the register; admins and the demo account land on the dashboard.
 4. Wrong credentials show an error message above the form.
 5. To end your session, click **Log out** at the bottom of the left sidebar.
 
@@ -260,7 +263,11 @@ Scroll down for the **Payment methods** split (orders and totals per method) and
 - **Add a staff member:** enter a full name, username, password and role (Cashier or Admin), then click **Add staff member**.
 - **Reset password:** type a new password in the row and click **Set**.
 - **Remove** deletes an account. You cannot remove your own account (marked **You**).
-- Roles: **Cashiers** can ring up sales (discounts up to 10%) and see their own orders. **Admins** can do everything.
+- Roles: **Cashiers** can ring up sales (discounts up to 10%) and see their own orders. **Admins** can do everything. The **Demo** role can use every feature except account changes.
+
+**Demo mode:** signed in as the demo account, the Staff page is view-only. The server rejects adding staff, resetting passwords and removing people, so the controls are hidden.
+
+![Staff page in demo mode](docs/screenshots/13-staff-demo.jpg)
 
 ---
 
@@ -282,6 +289,8 @@ The live demo runs as a Docker container on Render, connected to a TiDB Cloud St
 | `DB_NAME` | `test` |
 | `DB_TLS` | `true` |
 | `ADMIN_PASSWORD` | your private admin password (first boot only) |
+| `CASHIER_PASSWORD` | a private password for the sample cashier |
+| `DEMO_PASSWORD` | the public demo password |
 | `PORT` | `8080` |
 | `BUSINESS_NAME` | shop name shown in the app |
 
@@ -293,6 +302,18 @@ To try the image locally against your own database:
 docker build -t swiftpos .
 docker run --rm --network host -e DB_PASSWORD=secret swiftpos
 ```
+
+**Resetting the demo data.** Because the demo is public, visitors can change products, void orders and so on. To restore a clean demo, run this in the database's SQL editor (database `test`), then redeploy the service:
+
+```sql
+DROP TABLE IF EXISTS order_items;
+DROP TABLE IF EXISTS orders;
+DROP TABLE IF EXISTS products;
+DROP TABLE IF EXISTS categories;
+DROP TABLE IF EXISTS pos_users;
+```
+
+On the next start the app rebuilds the tables, the sample catalogue and the admin, cashier and demo accounts from the environment variables. The tables are dropped child-first because orders reference products and users.
 
 **Notes from deploying to a MySQL-compatible database:** TiDB's SQL parser rejects expression defaults like `DEFAULT (UTC_TIMESTAMP())`, so the schema uses `DEFAULT CURRENT_TIMESTAMP`, which both MySQL and TiDB accept. TLS is opt-in through `DB_TLS=true` so local MySQL keeps working unchanged.
 
@@ -308,6 +329,7 @@ docker run --rm --network host -e DB_PASSWORD=secret swiftpos
 - **Role-based access control** (cashier vs admin) enforced in middleware, including API routes.
 - **Line-item snapshots** (name, SKU, unit price, unit cost) so history stays correct after prices change.
 - **XSS-safe output.** Leaf auto-escapes, and the register builds its DOM with `textContent`.
+- **Server-enforced demo role.** The public demo account gets every admin feature but is blocked from account changes by middleware on the server, so hiding buttons is only a courtesy, not the protection.
 - **Zero-setup database.** Tables and demo data are created automatically on first boot.
 
 ## Configuration
@@ -323,6 +345,8 @@ All settings are environment variables:
 | `TAX_RATE` | `12` | VAT percent (prices are VAT-inclusive) |
 | `TZ_OFFSET` | `+08:00` | Shop timezone, used for "today" and reports |
 | `ADMIN_PASSWORD` | built-in default | Password for the seeded admin (first boot only). Always set your own |
+| `CASHIER_PASSWORD` | built-in default | Password for the sample cashier (first boot only) |
+| `DEMO_PASSWORD` | not set | Creates a `demo` account (all features, no account changes) and shows its login on the sign-in page |
 
 Example: `BUSINESS_NAME="Kape Kita" TAX_RATE=12 swift run`
 
@@ -346,6 +370,7 @@ docs/screenshots/   images used in this README
 ## Known limitations
 
 - Sessions are stored in memory, so everyone is logged out when the server restarts or the free host wakes from sleep
+- The live demo is shared: every visitor sees and changes the same data, and it is reset by hand
 - The free hosting tier sleeps when idle, so the first request after a quiet period is slow
 - No CSRF tokens or login rate limiting yet
 - No automated tests yet
@@ -357,7 +382,9 @@ docs/screenshots/   images used in this README
 - [ ] `XCTVapor` tests for pricing, discount limits and the oversell race
 - [ ] CSRF tokens, login rate limiting, secure cookies
 - [ ] Session idle timeout
-- [ ] Demo role (all features except account and password changes) and a scheduled reset of demo data
+- [x] Demo role (all features except account and password changes)
+- [ ] Nightly automatic reset of the demo data
+- [ ] Per-visitor isolated demo data
 - [ ] Database-backed or Redis session store
 - [ ] Refunds / partial returns and a stock-movement history table
 - [ ] Customer records and loyalty points

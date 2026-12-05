@@ -7,6 +7,8 @@ struct LoginContext: Encodable {
     let business: String
     let err: String?
     let msg: String?
+    let demoUser: String?
+    let demoPassword: String?
 }
 
 struct DashboardContext: Encodable {
@@ -107,10 +109,14 @@ private func publicRoutes(_ app: Application) {
 
     app.get("login") { req async throws -> Response in
         if req.sessionUser != nil { return req.redirect(to: "/") }
+        // Shown on the sign-in page only when a public demo login is configured.
+        let demoPassword = Environment.get("DEMO_PASSWORD").flatMap { $0.count >= 6 ? $0 : nil }
         let ctx = LoginContext(
             business: req.store.config.businessName,
             err: req.query[String.self, at: "err"].flatMap { $0.isEmpty ? nil : $0 },
-            msg: req.query[String.self, at: "msg"].flatMap { $0.isEmpty ? nil : $0 }
+            msg: req.query[String.self, at: "msg"].flatMap { $0.isEmpty ? nil : $0 },
+            demoUser: demoPassword == nil ? nil : "demo",
+            demoPassword: demoPassword
         )
         return try await req.render("login", ctx)
     }

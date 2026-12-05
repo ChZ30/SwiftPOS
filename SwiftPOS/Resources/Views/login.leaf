@@ -32,6 +32,9 @@
             </label>
             <button type="submit" class="btn primary block">Sign in</button>
         </form>
+        #if(demoUser):
+        <p class="muted" style="text-align:center;margin-top:16px">Try the demo: <code>#(demoUser)</code> / <code>#(demoPassword)</code></p>
+        #endif
     </div>
 </div>
 </body>
