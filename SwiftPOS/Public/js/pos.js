@@ -16,8 +16,7 @@
         sub: $('t-sub'), disc: $('t-disc'), rowDisc: $('row-disc'), tax: $('t-tax'), total: $('t-total'),
         cashBox: $('cash-box'), tendered: $('tendered'), quick: $('quick'), change: $('t-change'),
         charge: $('charge'), done: $('done'), doneNo: $('done-no'), doneTotal: $('done-total'),
-        doneChange: $('done-change'), doneReceipt: $('done-receipt'), doneNew: $('done-new'), toast: $('toast'),
-        cartBar: $('cart-bar'), cartCount: $('cart-count'), cartBarTotal: $('cart-bar-total'), cartClose: $('cart-close')
+        doneChange: $('done-change'), doneReceipt: $('done-receipt'), doneNew: $('done-new'), toast: $('toast')
     };
 
     var state = {
@@ -204,12 +203,6 @@
         return isFinite(v) && v > 0 ? Math.round(v * 100) : 0;
     }
 
-    /* Phones: the sale panel is a bottom sheet, opened from the bar at the bottom. */
-    function setCart(open) {
-        root.classList.toggle('cart-open', open);
-        els.cartBar.setAttribute('aria-expanded', open ? 'true' : 'false');
-    }
-
     function renderTotals() {
         var c = calc();
         els.sub.textContent = peso(c.subtotal);
@@ -240,13 +233,6 @@
         var ok = c.total > 0 && !c.warning && !state.busy && (!cash || received >= c.total);
         els.charge.disabled = !ok;
         els.charge.textContent = state.busy ? 'Processing…' : 'Charge ' + peso(c.total);
-
-        var count = 0;
-        state.cart.forEach(function (qty) { count += qty; });
-        els.cartBar.hidden = count === 0;
-        els.cartCount.textContent = count + (count === 1 ? ' item' : ' items');
-        els.cartBarTotal.textContent = peso(c.total);
-        if (count === 0) setCart(false);
     }
 
     function refresh() {
@@ -383,11 +369,6 @@
     });
 
     els.charge.addEventListener('click', checkout);
-    els.cartBar.addEventListener('click', function () { setCart(true); });
-    els.cartClose.addEventListener('click', function () { setCart(false); });
-    root.addEventListener('click', function (e) { if (e.target === root) setCart(false); });
-    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') setCart(false); });
-    if (window.matchMedia && window.matchMedia('(max-width: 900px)').matches) { els.search.placeholder = 'Search products or SKU…'; }
     els.doneNew.addEventListener('click', function () { els.done.close(); els.search.focus(); });
 
     loadProducts().catch(function (err) { toast(err.message, true); });

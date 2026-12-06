@@ -9,13 +9,10 @@
         <div id="grid" class="tiles" aria-live="polite"></div>
     </section>
 
-    <aside class="pos-cart" id="pos-cart">
+    <aside class="pos-cart">
         <header class="cart-head">
             <h2>Current sale</h2>
-            <div class="cart-head-actions">
-                <button id="clear" class="btn ghost small" type="button">Clear</button>
-                <button id="cart-close" class="btn small cart-close" type="button" aria-label="Close sale panel">Close</button>
-            </div>
+            <button id="clear" class="btn ghost small" type="button">Clear</button>
         </header>
 
         <div id="lines" class="cart-lines"></div>
@@ -56,12 +53,6 @@
             <button id="charge" class="btn primary block big" type="button" disabled>Charge ₱0.00</button>
         </div>
     </aside>
-
-    <button id="cart-bar" class="cart-bar" type="button" aria-controls="pos-cart" aria-expanded="false" hidden>
-        <span id="cart-count" class="cart-bar-count">0 items</span>
-        <span class="cart-bar-cta">View sale</span>
-        <span id="cart-bar-total" class="cart-bar-total">₱0.00</span>
-    </button>
 </div>
 
 <dialog id="done" class="modal">
