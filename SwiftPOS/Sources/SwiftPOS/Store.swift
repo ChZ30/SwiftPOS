@@ -325,8 +325,35 @@ struct Store {
         try await q("UPDATE products SET active = ? WHERE id = ?", [.i(active ? 1 : 0), .i(id)])
     }
 
+    /// Add (positive) or remove (negative) stock. Archived products can't be changed,
+    /// and you can never remove more than is on hand.
     func adjustStock(id: Int, delta: Int) async throws {
-        try await q("UPDATE products SET stock = GREATEST(stock + ?, 0) WHERE id = ?", [.i(delta), .i(id)])
+        let rows = try await q("SELECT stock, active FROM products WHERE id = ?", [.i(id)])
+        guard let row = rows.first else { throw FormError(message: "Product not found") }
+        guard row.intValue("active") == 1 else {
+            throw FormError(message: "Archived products can't be restocked. Restore the product first.")
+        }
+        let stock = row.intValue("stock")
+        guard stock + delta >= 0 else {
+            throw FormError(message: "Only \(stock) in stock, so you can remove at most \(stock).")
+        }
+        try await q("UPDATE products SET stock = stock + ? WHERE id = ? AND active = 1 AND stock + ? >= 0",
+                    [.i(delta), .i(id), .i(delta)])
+    }
+
+    /// Permanent delete: only for archived products that were never sold.
+    /// Sold products stay archived so receipts, reports and voids keep working.
+    func deleteProduct(id: Int) async throws {
+        let rows = try await q("SELECT active FROM products WHERE id = ?", [.i(id)])
+        guard let row = rows.first else { throw FormError(message: "Product not found") }
+        guard row.intValue("active") == 0 else {
+            throw FormError(message: "Archive the product first, then you can delete it.")
+        }
+        let sold = try await q("SELECT COUNT(*) AS c FROM order_items WHERE product_id = ?", [.i(id)]).first?.intValue("c") ?? 0
+        guard sold == 0 else {
+            throw FormError(message: "This product is on past orders, so it can't be deleted. Leave it archived to keep your sales history.")
+        }
+        try await q("DELETE FROM products WHERE id = ?", [.i(id)])
     }
 
     // MARK: Checkout

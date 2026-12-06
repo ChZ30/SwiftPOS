@@ -12,7 +12,7 @@
     <input type="search" name="q" value="#(search)" placeholder="Search name or SKU">
     <button class="btn" type="submit">Search</button>
     #if(search):
-    <a class="btn ghost" href="/products">Clear</a>
+    <a class="btn danger-ghost" href="/products">Clear</a>
     #endif
 </form>
 
@@ -32,19 +32,22 @@
             <td class="num" data-label="Stock"><span class="badge #(p.stockState)">#(p.stock)</span></td>
             <td class="cell-form" data-label="Restock">
                 <form class="mini" method="post" action="/products/#(p.id)/stock">
-                    <input type="number" name="delta" step="1" placeholder="+10" aria-label="Adjust stock">
-                    <button class="btn small" type="submit">Apply</button>
+                    <input type="number" name="delta" step="1" min="-#(p.stock)" data-stock="#(p.stock)" placeholder="+10" aria-label="Adjust stock"#if(!p.active): disabled#endif>
+                    <button class="btn small" type="submit"#if(!p.active): disabled#endif>Apply</button>
                 </form>
             </td>
             <td class="actions">
                 <a class="btn small" href="/products/#(p.id)/edit">Edit</a>
                 #if(p.active):
-                <form method="post" action="/products/#(p.id)/archive" onsubmit="return confirm('Archive this product? It will disappear from the register.')">
+                <form method="post" action="/products/#(p.id)/archive" data-confirm-title="Archive this product?" data-confirm-text="“#(p.name)” will disappear from the register. You can restore it later." data-confirm-button="Archive" data-confirm-tone="danger">
                     <button class="btn small danger-ghost" type="submit">Archive</button>
                 </form>
                 #else:
-                <form method="post" action="/products/#(p.id)/restore">
-                    <button class="btn small" type="submit">Restore</button>
+                <form method="post" action="/products/#(p.id)/restore" data-confirm-title="Restore this product?" data-confirm-text="“#(p.name)” will show up at the register again." data-confirm-button="Restore" data-confirm-tone="good">
+                    <button class="btn small good-ghost" type="submit">Restore</button>
+                </form>
+                <form method="post" action="/products/#(p.id)/delete" data-confirm-title="Delete this product?" data-confirm-text="“#(p.name)” will be deleted for good. This can't be undone." data-confirm-button="Delete" data-confirm-tone="danger">
+                    <button class="btn small danger-ghost" type="submit">Delete</button>
                 </form>
                 #endif
             </td>
@@ -58,7 +61,7 @@
     <h2>Categories</h2>
     <div class="cat-list">
         #for(c in categories):
-        <form class="cat" method="post" action="/categories/#(c.id)/delete" onsubmit="return confirm('Remove this category? Its products stay, but become Uncategorized.')">
+        <form class="cat" method="post" action="/categories/#(c.id)/delete" data-confirm-title="Remove this category?" data-confirm-text="“#(c.name)” will be removed. Its products stay, but become Uncategorized." data-confirm-button="Remove" data-confirm-tone="danger">
             <span>#(c.name) <small class="muted">#(c.productCount)</small></span>
             <button class="x" type="submit" aria-label="Remove category">×</button>
         </form>
@@ -69,5 +72,17 @@
         <button class="btn" type="submit">Add category</button>
     </form>
 </section>
+
+<dialog id="ask" class="modal">
+    <div class="modal-body">
+        <h2 id="ask-title"></h2>
+        <p id="ask-text" class="muted"></p>
+        <div class="modal-actions">
+            <button id="ask-back" class="btn" type="button">Cancel</button>
+            <button id="ask-ok" class="btn danger" type="button">Confirm</button>
+        </div>
+    </div>
+</dialog>
+<script src="/js/products.js?v=20261210"></script>
 #endexport
 #endextend

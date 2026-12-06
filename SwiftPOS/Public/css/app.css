@@ -443,3 +443,9 @@ button, .btn, .tile, .chip, .method, .nav-link { touch-action: manipulation; }
     .receipt { box-shadow: none; border: 0; max-width: none; margin: 0; padding: 0; }
 }
 .btn.danger-ghost.small { border-color: transparent; }
+
+/* Products page: green actions and the shared confirm dialog */
+.btn.good { background: var(--good); border-color: var(--good); color: #fff; }
+.btn.good-ghost { color: var(--good); }
+.btn.good-ghost:hover { background: var(--good-soft); }
+#ask .modal-actions .btn { flex: 1; justify-content: center; }

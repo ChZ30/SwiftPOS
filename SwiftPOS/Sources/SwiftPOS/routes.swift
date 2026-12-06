@@ -333,8 +333,12 @@ private func productRoutes(_ admin: RoutesBuilder) {
         guard let delta = Int(form.delta ?? ""), delta != 0, abs(delta) <= 100_000 else {
             return req.back("/products", err: "Enter a whole number to add (or a negative number to remove)")
         }
-        try await req.store.adjustStock(id: id, delta: delta)
-        return req.back("/products", msg: "Stock updated")
+        do {
+            try await req.store.adjustStock(id: id, delta: delta)
+            return req.back("/products", msg: "Stock updated")
+        } catch let e as FormError {
+            return req.back("/products", err: e.message)
+        }
     }
 
     admin.post("products", ":id", "archive") { req async throws -> Response in
@@ -347,6 +351,16 @@ private func productRoutes(_ admin: RoutesBuilder) {
         guard let id = req.parameters.get("id", as: Int.self) else { throw Abort(.badRequest) }
         try await req.store.setProductActive(id: id, active: true)
         return req.back("/products", msg: "Product restored")
+    }
+
+    admin.post("products", ":id", "delete") { req async throws -> Response in
+        guard let id = req.parameters.get("id", as: Int.self) else { throw Abort(.badRequest) }
+        do {
+            try await req.store.deleteProduct(id: id)
+            return req.back("/products", msg: "Product deleted")
+        } catch let e as FormError {
+            return req.back("/products", err: e.message)
+        }
     }
 
     admin.post("categories") { req async throws -> Response in
