@@ -17,20 +17,20 @@
 </form>
 
 <div class="card flush">
-    <table class="table">
+    <table class="table as-cards">
         <thead>
             <tr><th>Product</th><th>Category</th><th class="num">Price</th><th class="num">Cost</th><th class="num">Margin</th><th class="num">Stock</th><th>Restock</th><th></th></tr>
         </thead>
         <tbody>
         #for(p in products):
         <tr class="#if(!p.active):archived#endif">
-            <td><strong>#(p.name)</strong><br><small class="muted">#(p.sku)</small></td>
-            <td>#(p.category)</td>
-            <td class="num">#(p.priceText)</td>
-            <td class="num">#(p.costText)</td>
-            <td class="num">#(p.marginText)</td>
-            <td class="num"><span class="badge #(p.stockState)">#(p.stock)</span></td>
-            <td>
+            <td class="cell-title"><strong>#(p.name)</strong><br><small class="muted">#(p.sku)</small></td>
+            <td data-label="Category">#(p.category)</td>
+            <td class="num" data-label="Price">#(p.priceText)</td>
+            <td class="num" data-label="Cost">#(p.costText)</td>
+            <td class="num" data-label="Margin">#(p.marginText)</td>
+            <td class="num" data-label="Stock"><span class="badge #(p.stockState)">#(p.stock)</span></td>
+            <td class="cell-form" data-label="Restock">
                 <form class="mini" method="post" action="/products/#(p.id)/stock">
                     <input type="number" name="delta" step="1" placeholder="+10" aria-label="Adjust stock">
                     <button class="btn small" type="submit">Apply</button>

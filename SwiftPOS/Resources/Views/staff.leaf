@@ -12,20 +12,20 @@
 #endif
 
 <div class="card flush">
-    <table class="table">
+    <table class="table as-cards">
         <thead><tr><th>Name</th><th>Username</th><th>Role</th><th>Since</th><th>Reset password</th><th></th></tr></thead>
         <tbody>
         #for(u in staff):
         <tr>
-            <td><strong>#(u.fullName)</strong></td>
-            <td>#(u.username)</td>
-            <td><span class="badge #(u.role)">#(u.role)</span></td>
-            <td>#(u.createdAt)</td>
+            <td class="cell-title"><strong>#(u.fullName)</strong></td>
+            <td data-label="Username">#(u.username)</td>
+            <td class="cell-badge"><span class="badge #(u.role)">#(u.role)</span></td>
+            <td data-label="Since">#(u.createdAt)</td>
             #if(page.role == "demo"):
-            <td><small class="muted">Disabled in demo</small></td>
+            <td data-label="Reset password"><small class="muted">Disabled in demo</small></td>
             <td class="actions"></td>
             #else:
-            <td>
+            <td class="cell-form" data-label="Reset password">
                 <form class="mini" method="post" action="/staff/#(u.id)/password">
                     <input type="password" name="password" placeholder="New password" minlength="6" autocomplete="new-password" required>
                     <button class="btn small" type="submit">Set</button>

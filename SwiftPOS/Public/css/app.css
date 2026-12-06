@@ -394,6 +394,37 @@ button, .btn, .tile, .chip, .method, .nav-link { touch-action: manipulation; }
     .login-card { padding: 24px 20px; }
 }
 
+/* ---------- phones: tables marked "as-cards" become stacked cards ---------- */
+@media (max-width: 700px) {
+    .card.flush:has(.as-cards) { background: transparent; border: 0; box-shadow: none; overflow: visible; }
+    .as-cards, .as-cards tbody { display: block; }
+    .as-cards thead { display: none; }
+    .as-cards tr {
+        display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 12px;
+        background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+        box-shadow: var(--shadow); padding: 12px 14px; margin-bottom: 10px;
+    }
+    .as-cards tbody tr:hover { background: var(--surface); }
+    .as-cards td {
+        grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; gap: 12px;
+        padding: 6px 0; border: 0; text-align: right; min-width: 0;
+    }
+    .card.flush .as-cards td { white-space: normal; }
+    .as-cards td[data-label]::before { content: attr(data-label); flex: none; color: var(--muted); font-size: 13px; text-align: left; }
+    .as-cards td.cell-title { grid-column: 1; display: block; text-align: left; padding-top: 0; }
+    .as-cards tr:not(:has(.cell-badge)) td.cell-title { grid-column: 1 / -1; }
+    .as-cards td.cell-badge { grid-column: 2; grid-row: 1; justify-content: flex-end; padding-top: 0; }
+    .as-cards td.cell-form { flex-direction: column; align-items: stretch; text-align: left; gap: 6px; }
+    .as-cards td.cell-form form.mini input { flex: 1; width: auto; }
+    .as-cards td.actions { gap: 8px; margin-top: 6px; padding-top: 12px; border-top: 1px solid var(--line); justify-content: stretch; }
+    .as-cards td.actions > * { margin: 0; }
+    .as-cards td.actions > .btn, .as-cards td.actions > form { flex: 1; }
+    .as-cards td.actions form { display: block; }
+    .as-cards td.actions .btn { width: 100%; }
+    .as-cards td.actions > small { flex: none; }
+    .as-cards td:empty { display: none; }
+}
+
 /* ---------- print ---------- */
 @media print {
     body { background: #fff; }
