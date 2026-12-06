@@ -8,7 +8,15 @@
 </head>
 <body>
 <div class="shell">
-    <aside class="sidebar">
+    <header class="topbar">
+        <button class="menu-btn" id="menu-btn" type="button" aria-label="Open menu" aria-controls="sidebar" aria-expanded="false">
+            <span></span><span></span><span></span>
+        </button>
+        <span class="brand-mark">S</span>
+        <span class="topbar-name">#(page.business)</span>
+    </header>
+    <div class="scrim" id="scrim"></div>
+    <aside class="sidebar" id="sidebar">
         <div class="brand">
             <span class="brand-mark">S</span>
             <span class="brand-name">#(page.business)</span>
@@ -46,5 +54,20 @@
         #import("content")
     </main>
 </div>
+<script>
+(function () {
+    var btn = document.getElementById('menu-btn');
+    var scrim = document.getElementById('scrim');
+    if (!btn || !scrim) return;
+    function setOpen(open) {
+        document.body.classList.toggle('nav-open', open);
+        btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    }
+    btn.addEventListener('click', function () { setOpen(!document.body.classList.contains('nav-open')); });
+    scrim.addEventListener('click', function () { setOpen(false); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') setOpen(false); });
+    window.addEventListener('pageshow', function () { setOpen(false); });
+})();
+</script>
 </body>
 </html>
