@@ -295,7 +295,7 @@ button, .btn, .tile, .chip, .method, .nav-link { touch-action: manipulation; }
     :root { --topbar-h: 56px; }
     input, select, textarea { font-size: 16px; } /* stops iOS zooming into fields */
 
-    .shell { grid-template-columns: minmax(0, 1fr); }
+    .shell { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
 
     .topbar {
         display: flex; align-items: center; gap: 10px; height: var(--topbar-h); padding: 0 14px;
