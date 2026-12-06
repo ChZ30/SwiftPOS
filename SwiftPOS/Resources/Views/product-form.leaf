@@ -11,36 +11,36 @@
 <form class="card form-grid" method="post" action="#(action)">
     <label class="field">
         <span>SKU / barcode</span>
-        <input type="text" name="sku" value="#(product.sku)" maxlength="40" required>
+        <input type="text" name="sku" value="#if(draft):#(draft.sku)#else:#(product.sku)#endif" maxlength="40" required>
     </label>
     <label class="field wide">
         <span>Product name</span>
-        <input type="text" name="name" value="#(product.name)" maxlength="120" required>
+        <input type="text" name="name" value="#if(draft):#(draft.name)#else:#(product.name)#endif" maxlength="120" required>
     </label>
     <label class="field">
         <span>Category</span>
         <select name="categoryId">
             <option value="">Uncategorized</option>
             #for(c in categories):
-            <option value="#(c.id)" #if(c.id == product.categoryId):selected#endif>#(c.name)</option>
+            <option value="#(c.id)" #if(draft):#if(c.id == draft.categoryId):selected#endif#else:#if(c.id == product.categoryId):selected#endif#endif>#(c.name)</option>
             #endfor
         </select>
     </label>
     <label class="field">
         <span>Selling price (₱)</span>
-        <input type="text" inputmode="decimal" name="price" value="#(product.priceInput)" placeholder="0.00" required>
+        <input type="text" inputmode="decimal" name="price" value="#if(draft):#(draft.price)#else:#(product.priceInput)#endif" placeholder="0.00" required>
     </label>
     <label class="field">
         <span>Cost (₱)</span>
-        <input type="text" inputmode="decimal" name="cost" value="#(product.costInput)" placeholder="0.00">
+        <input type="text" inputmode="decimal" name="cost" value="#if(draft):#(draft.cost)#else:#(product.costInput)#endif" placeholder="0.00">
     </label>
     <label class="field">
         <span>Stock on hand</span>
-        <input type="number" name="stock" min="0" step="1" value="#(product.stock)" placeholder="0">
+        <input type="number" name="stock" min="0" step="1" value="#if(draft):#(draft.stock)#else:#(product.stock)#endif" placeholder="0">
     </label>
     <label class="field">
         <span>Low-stock alert at</span>
-        <input type="number" name="lowStockAt" min="0" step="1" value="#(product.lowStockAt)" placeholder="5">
+        <input type="number" name="lowStockAt" min="0" step="1" value="#if(draft):#(draft.lowStockAt)#else:#(product.lowStockAt)#endif" placeholder="5">
     </label>
     <div class="form-actions wide">
         <button class="btn primary" type="submit">#(button)</button>

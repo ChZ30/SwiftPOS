@@ -83,6 +83,17 @@
     </div>
 </dialog>
 
+<dialog id="clear-confirm" class="modal">
+    <div class="modal-body">
+        <h2>Clear this sale?</h2>
+        <p class="muted">All items will be removed from the current sale.</p>
+        <div class="modal-actions">
+            <button id="clear-back" class="btn" type="button">Keep sale</button>
+            <button id="clear-ok" class="btn danger" type="button">Clear sale</button>
+        </div>
+    </div>
+</dialog>
+
 <dialog id="done" class="modal">
     <div class="modal-body">
         <div class="check">✓</div>
@@ -98,6 +109,6 @@
 </dialog>
 
 <div id="toast" class="toast" role="status" hidden></div>
-<script src="/js/pos.js?v=20261207"></script>
+<script src="/js/pos.js?v=20261208"></script>
 #endexport
 #endextend

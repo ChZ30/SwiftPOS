@@ -63,6 +63,36 @@ struct ProductFormContext: Encodable {
     let button: String
     let product: Product?
     let categories: [Category]
+    /// What the person typed, shown again when the form is rejected.
+    var draft: ProductDraft? = nil
+}
+
+struct ProductDraft: Encodable {
+    let sku: String
+    let name: String
+    let categoryId: Int?
+    let price: String
+    let cost: String
+    let stock: String
+    let lowStockAt: String
+
+    init(_ f: ProductForm) {
+        sku = f.sku ?? ""
+        name = f.name ?? ""
+        categoryId = Int(f.categoryId ?? "")
+        price = f.price ?? ""
+        cost = f.cost ?? ""
+        stock = f.stock ?? ""
+        lowStockAt = f.lowStockAt ?? ""
+    }
+}
+
+extension PageInfo {
+    /// Same page info, with an error banner.
+    func withError(_ message: String) -> PageInfo {
+        PageInfo(title: title, active: active, business: business, username: username, fullName: fullName,
+                 initial: initial, role: role, isAdmin: isAdmin, msg: nil, err: message, taxRate: taxRate)
+    }
 }
 
 struct ReportsContext: Encodable {
@@ -262,7 +292,11 @@ private func productRoutes(_ admin: RoutesBuilder) {
             try await req.store.createProduct(input)
             return req.back("/products", msg: "Product created")
         } catch let e as FormError {
-            return req.back("/products/new", err: e.message)
+            let ctx = ProductFormContext(page: req.page("New product", "products").withError(e.message),
+                                         heading: "New product", action: "/products", button: "Create product",
+                                         product: nil, categories: try await req.store.categories(),
+                                         draft: ProductDraft(form))
+            return try await req.render("product-form", ctx)
         }
     }
 
@@ -284,7 +318,11 @@ private func productRoutes(_ admin: RoutesBuilder) {
             try await req.store.updateProduct(id: id, input)
             return req.back("/products", msg: "Product updated")
         } catch let e as FormError {
-            return req.back("/products/\(id)/edit", err: e.message)
+            let ctx = ProductFormContext(page: req.page("Edit product", "products").withError(e.message),
+                                         heading: "Edit product", action: "/products/\(id)", button: "Save changes",
+                                         product: nil, categories: try await req.store.categories(),
+                                         draft: ProductDraft(form))
+            return try await req.render("product-form", ctx)
         }
     }
 

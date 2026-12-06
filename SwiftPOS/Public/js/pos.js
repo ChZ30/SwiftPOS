@@ -21,7 +21,8 @@
         confirm: $('confirm'), confirmCount: $('confirm-count'), confirmLines: $('confirm-lines'),
         cDiscRow: $('c-disc-row'), cDisc: $('c-disc'), cTotal: $('c-total'), cMethod: $('c-method'),
         cCashRow: $('c-cash-row'), cCash: $('c-cash'), cChangeRow: $('c-change-row'), cChange: $('c-change'),
-        confirmBack: $('confirm-back'), confirmOk: $('confirm-ok')
+        confirmBack: $('confirm-back'), confirmOk: $('confirm-ok'),
+        clearConfirm: $('clear-confirm'), clearBack: $('clear-back'), clearOk: $('clear-ok')
     };
 
     var state = {
@@ -396,7 +397,14 @@
         }
     });
 
-    els.clear.addEventListener('click', function () { if (state.cart.size && confirm('Clear the current sale?')) resetSale(); });
+    els.clear.addEventListener('click', function () {
+        if (!state.cart.size) return;
+        if (typeof els.clearConfirm.showModal === 'function') els.clearConfirm.showModal();
+        else if (window.confirm('Clear the current sale?')) resetSale();
+    });
+    els.clearBack.addEventListener('click', function () { els.clearConfirm.close(); });
+    els.clearOk.addEventListener('click', function () { els.clearConfirm.close(); resetSale(); });
+    els.clearConfirm.addEventListener('click', function (e) { if (e.target === els.clearConfirm) els.clearConfirm.close(); });
 
     els.discType.addEventListener('change', function () {
         els.discValue.disabled = els.discType.value === 'none';
@@ -424,7 +432,7 @@
     els.cartBar.addEventListener('click', function () { setCart(true); });
     els.cartClose.addEventListener('click', function () { setCart(false); });
     root.addEventListener('click', function (e) { if (e.target === root) setCart(false); });
-    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !els.confirm.open) setCart(false); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !els.confirm.open && !els.clearConfirm.open) setCart(false); });
     if (window.matchMedia && window.matchMedia('(max-width: 900px)').matches) { els.search.placeholder = 'Search products or SKU…'; }
     els.doneNew.addEventListener('click', function () { els.done.close(); els.search.focus(); });
 

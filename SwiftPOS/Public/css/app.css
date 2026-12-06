@@ -266,7 +266,7 @@ tr.struck td:nth-child(6) { text-decoration: line-through; }
 .confirm-lines li { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; font-size: 14px; }
 .confirm-lines li span:last-child { flex: none; font-variant-numeric: tabular-nums; }
 .confirm-totals { text-align: left; }
-#confirm .modal-actions .btn { flex: 1; justify-content: center; }
+#confirm .modal-actions .btn, #clear-confirm .modal-actions .btn { flex: 1; justify-content: center; }
 .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--ink); color: #fff; padding: 11px 18px; border-radius: 11px; box-shadow: 0 8px 24px rgba(0, 0, 0, .25); z-index: 50; max-width: 90vw; }
 .toast.bad { background: var(--danger); }
 
