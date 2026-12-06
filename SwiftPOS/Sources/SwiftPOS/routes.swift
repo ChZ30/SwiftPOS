@@ -494,7 +494,7 @@ private func staffRoutes(_ admin: RoutesBuilder) {
 // MARK: Name rules
 
 /// "Coffee", "COFFEE" and " coffee  " all count as the same name.
-private func nameKey(_ s: String) -> String {
+func nameKey(_ s: String) -> String {
     s.split(whereSeparator: { $0.isWhitespace }).joined(separator: " ").lowercased()
 }
 

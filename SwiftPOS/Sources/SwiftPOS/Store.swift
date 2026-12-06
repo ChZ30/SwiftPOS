@@ -415,36 +415,15 @@ struct Store {
             subtotal += price * qty
         }
 
-        var discount = 0
-        switch r.discountType {
-        case "none":
-            discount = 0
-        case "percent":
-            guard r.discountValue >= 0, r.discountValue <= 100 else {
-                throw Abort(.badRequest, reason: "Invalid discount")
-            }
-            guard r.discountValue <= maxDiscountPercent else {
-                throw Abort(.forbidden, reason: "Your role can give at most \(maxDiscountPercent)% discount")
-            }
-            discount = (subtotal * r.discountValue + 50) / 100
-        case "fixed":
-            guard r.discountValue >= 0, r.discountValue <= subtotal else {
-                throw Abort(.badRequest, reason: "Discount can't exceed the subtotal")
-            }
-            guard maxDiscountPercent >= 100 || r.discountValue * 100 <= subtotal * maxDiscountPercent else {
-                throw Abort(.forbidden, reason: "Your role can give at most \(maxDiscountPercent)% discount")
-            }
-            discount = r.discountValue
-        default:
-            throw Abort(.badRequest, reason: "Invalid discount type")
-        }
+        let discount = try Pricing.discount(
+            type: r.discountType, value: r.discountValue, subtotal: subtotal, maxPercent: maxDiscountPercent
+        )
 
         let total = subtotal - discount
         guard total > 0 else { throw Abort(.badRequest, reason: "Total must be greater than zero") }
 
         // Prices are VAT-inclusive: VAT is the portion of the total above the net amount.
-        let net = (total * 100 + (100 + taxRate) / 2) / (100 + taxRate)
-        let tax = total - net
+        let tax = Pricing.tax(total: total, rate: taxRate)
 
         var tendered = total
         var change = 0

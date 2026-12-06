@@ -1,0 +1,31 @@
+name: CI
+
+# Builds the app and runs the unit tests on every push and pull request.
+# This only reports problems; it does not deploy anything.
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    container: swift:6.0.2
+    defaults:
+      run:
+        working-directory: SwiftPOS
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cache Swift build
+        uses: actions/cache@v4
+        with:
+          path: SwiftPOS/.build
+          key: swift-${{ hashFiles('SwiftPOS/Package.resolved') }}
+          restore-keys: swift-
+
+      - name: Build
+        run: swift build
+
+      - name: Test
+        run: swift test

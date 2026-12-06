@@ -18,6 +18,13 @@ let package = Package(
                 .product(name: "Leaf", package: "leaf")
             ],
             path: "Sources/SwiftPOS"
+        ),
+        .testTarget(
+            name: "SwiftPOSTests",
+            dependencies: [
+                "SwiftPOS",
+                .product(name: "Vapor", package: "vapor")
+            ]
         )
     ]
 )
