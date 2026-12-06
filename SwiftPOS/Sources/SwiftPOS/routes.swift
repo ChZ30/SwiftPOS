@@ -303,6 +303,9 @@ private func productRoutes(_ admin: RoutesBuilder) {
     admin.get("products", ":id", "edit") { req async throws -> Response in
         guard let id = req.parameters.get("id", as: Int.self),
               let product = try await req.store.product(id: id) else { throw Abort(.notFound) }
+        if !(try await req.store.isActive(id: id)) {
+            return req.back("/products", err: "Archived products can't be edited. Restore the product first.")
+        }
         let ctx = ProductFormContext(page: req.page("Edit product", "products"), heading: "Edit product",
                                      action: "/products/\(id)", button: "Save changes", product: product,
                                      categories: try await req.store.categories())
@@ -311,6 +314,9 @@ private func productRoutes(_ admin: RoutesBuilder) {
 
     admin.post("products", ":id") { req async throws -> Response in
         guard let id = req.parameters.get("id", as: Int.self) else { throw Abort(.badRequest) }
+        if !(try await req.store.isActive(id: id)) {
+            return req.back("/products", err: "Archived products can't be edited. Restore the product first.")
+        }
         let form = try req.content.decode(ProductForm.self)
         do {
             let input = try form.parsed()

@@ -310,6 +310,9 @@ struct Store {
     }
 
     func updateProduct(id: Int, _ p: ProductInput) async throws {
+        guard try await isActive(id: id) else {
+            throw FormError(message: "Archived products can't be edited. Restore the product first.")
+        }
         let dup = try await q("SELECT id FROM products WHERE sku = ? AND id <> ?", [.s(p.sku), .i(id)])
         guard dup.isEmpty else { throw FormError(message: "SKU “\(p.sku)” already exists") }
         try await q(
@@ -319,6 +322,11 @@ struct Store {
             """,
             [.s(p.sku), .s(p.name), p.categoryId.map { .i($0) } ?? .null, .i(p.price), .i(p.cost), .i(p.stock), .i(p.lowStockAt), .i(id)]
         )
+    }
+
+    func isActive(id: Int) async throws -> Bool {
+        let rows = try await q("SELECT active FROM products WHERE id = ?", [.i(id)])
+        return rows.first?.intValue("active") == 1
     }
 
     func setProductActive(id: Int, active: Bool) async throws {

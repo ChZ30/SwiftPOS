@@ -37,7 +37,11 @@
                 </form>
             </td>
             <td class="actions">
+                #if(p.active):
                 <a class="btn small" href="/products/#(p.id)/edit">Edit</a>
+                #else:
+                <span class="btn small is-disabled" aria-disabled="true">Edit</span>
+                #endif
                 #if(p.active):
                 <form method="post" action="/products/#(p.id)/archive" data-confirm-title="Archive this product?" data-confirm-text="“#(p.name)” will disappear from the register. You can restore it later." data-confirm-button="Archive" data-confirm-tone="danger">
                     <button class="btn small danger-ghost" type="submit">Archive</button>

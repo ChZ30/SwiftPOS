@@ -449,3 +449,4 @@ button, .btn, .tile, .chip, .method, .nav-link { touch-action: manipulation; }
 .btn.good-ghost { color: var(--good); }
 .btn.good-ghost:hover { background: var(--good-soft); }
 #ask .modal-actions .btn { flex: 1; justify-content: center; }
+.btn.is-disabled { opacity: .5; cursor: not-allowed; pointer-events: none; }
