@@ -121,6 +121,7 @@ code { background: #eef1f5; padding: 1px 6px; border-radius: 6px; font-size: 13p
 .btn.danger { background: var(--danger); border-color: var(--danger); color: #fff; }
 .btn.danger-ghost { color: var(--danger); }
 .btn.danger-ghost:hover { background: var(--danger-soft); }
+.btn.danger-ghost.small { border-color: transparent; }
 .btn.ghost { background: transparent; border-color: transparent; color: var(--muted); }
 .btn.small { padding: 5px 10px; font-size: 13px; border-radius: 8px; }
 .btn.block { width: 100%; }
@@ -441,3 +442,4 @@ button, .btn, .tile, .chip, .method, .nav-link { touch-action: manipulation; }
     .main { padding: 0; }
     .receipt { box-shadow: none; border: 0; max-width: none; margin: 0; padding: 0; }
 }
+.btn.danger-ghost.small { border-color: transparent; }

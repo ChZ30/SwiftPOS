@@ -13,7 +13,7 @@
         <header class="cart-head">
             <h2>Current sale</h2>
             <div class="cart-head-actions">
-                <button id="clear" class="btn ghost small" type="button">Clear</button>
+                <button id="clear" class="btn danger-ghost small" type="button">Clear</button>
                 <button id="cart-close" class="btn small cart-close" type="button" aria-label="Close sale panel">Close</button>
             </div>
         </header>
