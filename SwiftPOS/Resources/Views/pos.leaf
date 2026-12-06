@@ -79,6 +79,6 @@
 </dialog>
 
 <div id="toast" class="toast" role="status" hidden></div>
-<script src="/js/pos.js"></script>
+<script src="/js/pos.js?v=20261206"></script>
 #endexport
 #endextend
