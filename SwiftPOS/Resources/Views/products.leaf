@@ -3,7 +3,7 @@
 <header class="page-head">
     <div>
         <h1>Products</h1>
-        <p class="muted">#(productCount) products. Prices include VAT; cost is used to estimate profit.</p>
+        <p class="muted">#(productCount) product#if(productCount != 1):s#endif. Prices include VAT; cost is used to estimate profit.</p>
     </div>
     <a class="btn primary" href="/products/new">New product</a>
 </header>

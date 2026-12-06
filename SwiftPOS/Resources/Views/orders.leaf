@@ -3,7 +3,7 @@
 <header class="page-head">
     <div>
         <h1>Orders</h1>
-        <p class="muted">#(orderCount) orders between #(from) and #(to)#if(!isAdmin): · showing your own sales#endif</p>
+        <p class="muted">#(orderCount) order#if(orderCount != 1):s#endif between #(from) and #(to)#if(!isAdmin): · showing your own sales#endif</p>
     </div>
 </header>
 
