@@ -17,7 +17,11 @@
         cashBox: $('cash-box'), tendered: $('tendered'), quick: $('quick'), change: $('t-change'),
         charge: $('charge'), done: $('done'), doneNo: $('done-no'), doneTotal: $('done-total'),
         doneChange: $('done-change'), doneReceipt: $('done-receipt'), doneNew: $('done-new'), toast: $('toast'),
-        cartBar: $('cart-bar'), cartCount: $('cart-count'), cartBarTotal: $('cart-bar-total'), cartClose: $('cart-close')
+        cartBar: $('cart-bar'), cartCount: $('cart-count'), cartBarTotal: $('cart-bar-total'), cartClose: $('cart-close'),
+        confirm: $('confirm'), confirmCount: $('confirm-count'), confirmLines: $('confirm-lines'),
+        cDiscRow: $('c-disc-row'), cDisc: $('c-disc'), cTotal: $('c-total'), cMethod: $('c-method'),
+        cCashRow: $('c-cash-row'), cCash: $('c-cash'), cChangeRow: $('c-change-row'), cChange: $('c-change'),
+        confirmBack: $('confirm-back'), confirmOk: $('confirm-ok')
     };
 
     var state = {
@@ -286,6 +290,37 @@
             });
     }
 
+    /* Review the sale before it is saved: nothing is sent until "Confirm sale" is pressed. */
+    function openConfirm() {
+        if (els.charge.disabled) return;
+        var c = calc();
+        var count = 0;
+        els.confirmLines.replaceChildren();
+        state.cart.forEach(function (qty, id) {
+            var p = productById(id);
+            if (!p) return;
+            count += qty;
+            els.confirmLines.append(h('li', {},
+                h('span', { text: qty + ' × ' + p.name }),
+                h('span', { text: peso(p.price * qty) })));
+        });
+        els.confirmCount.textContent = count + (count === 1 ? ' item' : ' items');
+        els.cDiscRow.hidden = c.discount === 0;
+        els.cDisc.textContent = '-' + peso(c.discount);
+        els.cTotal.textContent = peso(c.total);
+        els.cMethod.textContent = state.method === 'cash' ? 'Cash' : (state.method === 'card' ? 'Card' : 'GCash');
+        var cash = state.method === 'cash';
+        els.cCashRow.hidden = !cash;
+        els.cChangeRow.hidden = !cash;
+        if (cash) {
+            var received = tenderedCents();
+            els.cCash.textContent = peso(received);
+            els.cChange.textContent = peso(Math.max(received - c.total, 0));
+        }
+        if (typeof els.confirm.showModal === 'function') els.confirm.showModal();
+        else if (window.confirm('Charge ' + peso(c.total) + '?')) checkout();
+    }
+
     function checkout() {
         var c = calc();
         if (els.charge.disabled) return;
@@ -382,11 +417,14 @@
         });
     });
 
-    els.charge.addEventListener('click', checkout);
+    els.charge.addEventListener('click', openConfirm);
+    els.confirmBack.addEventListener('click', function () { els.confirm.close(); });
+    els.confirmOk.addEventListener('click', function () { els.confirm.close(); checkout(); });
+    els.confirm.addEventListener('click', function (e) { if (e.target === els.confirm) els.confirm.close(); });
     els.cartBar.addEventListener('click', function () { setCart(true); });
     els.cartClose.addEventListener('click', function () { setCart(false); });
     root.addEventListener('click', function (e) { if (e.target === root) setCart(false); });
-    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') setCart(false); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !els.confirm.open) setCart(false); });
     if (window.matchMedia && window.matchMedia('(max-width: 900px)').matches) { els.search.placeholder = 'Search products or SKU…'; }
     els.doneNew.addEventListener('click', function () { els.done.close(); els.search.focus(); });
 

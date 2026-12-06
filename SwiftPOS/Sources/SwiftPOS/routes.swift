@@ -257,7 +257,9 @@ private func productRoutes(_ admin: RoutesBuilder) {
     admin.post("products") { req async throws -> Response in
         let form = try req.content.decode(ProductForm.self)
         do {
-            try await req.store.createProduct(try form.parsed())
+            let input = try form.parsed()
+            try await ensureUniqueProductName(input.name, excluding: nil, store: req.store)
+            try await req.store.createProduct(input)
             return req.back("/products", msg: "Product created")
         } catch let e as FormError {
             return req.back("/products/new", err: e.message)
@@ -277,7 +279,9 @@ private func productRoutes(_ admin: RoutesBuilder) {
         guard let id = req.parameters.get("id", as: Int.self) else { throw Abort(.badRequest) }
         let form = try req.content.decode(ProductForm.self)
         do {
-            try await req.store.updateProduct(id: id, try form.parsed())
+            let input = try form.parsed()
+            try await ensureUniqueProductName(input.name, excluding: id, store: req.store)
+            try await req.store.updateProduct(id: id, input)
             return req.back("/products", msg: "Product updated")
         } catch let e as FormError {
             return req.back("/products/\(id)/edit", err: e.message)
@@ -310,9 +314,13 @@ private func productRoutes(_ admin: RoutesBuilder) {
     admin.post("categories") { req async throws -> Response in
         struct CategoryForm: Content { var name: String? }
         let form = try req.content.decode(CategoryForm.self)
-        let name = (form.name ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        let name = (form.name ?? "").split(whereSeparator: { $0.isWhitespace }).joined(separator: " ")
         guard !name.isEmpty, name.count <= 60 else { return req.back("/products", err: "Enter a category name") }
         do {
+            let existing = try await req.store.categories()
+            if existing.contains(where: { nameKey($0.name) == nameKey(name) }) {
+                throw FormError(message: "A category named “\(name)” already exists. Category names must be unique, ignoring capital letters.")
+            }
             try await req.store.addCategory(name: name)
             return req.back("/products", msg: "Category added")
         } catch let e as FormError {
@@ -422,5 +430,22 @@ private func staffRoutes(_ admin: RoutesBuilder) {
         } catch {
             return req.back("/staff", err: "This person has sales on record, so they can't be deleted")
         }
+    }
+}
+
+// MARK: Name rules
+
+/// "Coffee", "COFFEE" and " coffee  " all count as the same name.
+private func nameKey(_ s: String) -> String {
+    s.split(whereSeparator: { $0.isWhitespace }).joined(separator: " ").lowercased()
+}
+
+/// Staff and customers go by the product name, so two products can't share one,
+/// even when the barcode differs or only the capitalisation is different.
+private func ensureUniqueProductName(_ name: String, excluding id: Int?, store: Store) async throws {
+    let key = nameKey(name)
+    let all = try await store.products(search: "")
+    if all.contains(where: { $0.id != id && nameKey($0.name) == key }) {
+        throw FormError(message: "A product named “\(name)” already exists (it may be archived). Product names must be unique, ignoring capital letters.")
     }
 }

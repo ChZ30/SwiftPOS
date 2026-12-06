@@ -136,7 +136,7 @@ struct ProductForm: Content {
 
     func parsed() throws -> ProductInput {
         let sku = (self.sku ?? "").trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
-        let name = (self.name ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        let name = (self.name ?? "").split(whereSeparator: { $0.isWhitespace }).joined(separator: " ")
         guard !sku.isEmpty, sku.count <= 40 else { throw FormError(message: "SKU is required (max 40 characters)") }
         guard !name.isEmpty, name.count <= 120 else { throw FormError(message: "Name is required (max 120 characters)") }
         guard let price = Money.parse(self.price), price > 0, price < 100_000_000 else {

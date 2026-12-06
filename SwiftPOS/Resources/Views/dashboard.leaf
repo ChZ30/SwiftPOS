@@ -12,12 +12,12 @@
     <div class="stat">
         <span class="stat-label">Today’s sales</span>
         <strong class="stat-value">#(today.grossText)</strong>
-        <span class="stat-sub">#(today.orders) orders · avg #(today.avgText)</span>
+        <span class="stat-sub">#(today.orders) order#if(today.orders != 1):s#endif · avg #(today.avgText)</span>
     </div>
     <div class="stat">
         <span class="stat-label">Last 7 days</span>
         <strong class="stat-value">#(week.grossText)</strong>
-        <span class="stat-sub">#(week.orders) orders</span>
+        <span class="stat-sub">#(week.orders) order#if(week.orders != 1):s#endif</span>
     </div>
     <div class="stat">
         <span class="stat-label">Est. profit (7 days)</span>
@@ -36,7 +36,7 @@
         <h2>Sales, last 7 days</h2>
         <div class="bars">
             #for(bar in bars):
-            <div class="bar-col" title="#(bar.label) · #(bar.amountText) · #(bar.orders) orders">
+            <div class="bar-col" title="#(bar.label) · #(bar.amountText) · #(bar.orders) order#if(bar.orders != 1):s#endif">
                 <span class="bar-amt">#(bar.amountText)</span>
                 <div class="bar-track"><div class="bar-fill" style="height: #(bar.pct)%"></div></div>
                 <span class="bar-label">#(bar.label)</span>

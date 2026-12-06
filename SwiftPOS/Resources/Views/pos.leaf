@@ -64,6 +64,25 @@
     </button>
 </div>
 
+<dialog id="confirm" class="modal">
+    <div class="modal-body">
+        <h2>Confirm sale</h2>
+        <p id="confirm-count" class="muted"></p>
+        <ul id="confirm-lines" class="confirm-lines"></ul>
+        <dl class="totals confirm-totals">
+            <div id="c-disc-row" hidden><dt>Discount</dt><dd id="c-disc"></dd></div>
+            <div class="grand"><dt>Total</dt><dd id="c-total"></dd></div>
+            <div><dt>Payment</dt><dd id="c-method"></dd></div>
+            <div id="c-cash-row" hidden><dt>Cash received</dt><dd id="c-cash"></dd></div>
+            <div id="c-change-row" hidden><dt>Change</dt><dd id="c-change"></dd></div>
+        </dl>
+        <div class="modal-actions">
+            <button id="confirm-back" class="btn" type="button">Back</button>
+            <button id="confirm-ok" class="btn primary" type="button">Confirm sale</button>
+        </div>
+    </div>
+</dialog>
+
 <dialog id="done" class="modal">
     <div class="modal-body">
         <div class="check">✓</div>
@@ -79,6 +98,6 @@
 </dialog>
 
 <div id="toast" class="toast" role="status" hidden></div>
-<script src="/js/pos.js?v=20261206b"></script>
+<script src="/js/pos.js?v=20261207"></script>
 #endexport
 #endextend

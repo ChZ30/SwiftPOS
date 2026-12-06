@@ -262,6 +262,11 @@ tr.struck td:nth-child(6) { text-decoration: line-through; }
 .done-total { font-size: 30px; font-weight: 800; margin: 10px 0 0; }
 .done-change { font-size: 18px; margin: 4px 0 0; color: var(--good); font-weight: 600; }
 .modal-actions { display: flex; gap: 8px; justify-content: center; margin-top: 22px; }
+.confirm-lines { list-style: none; margin: 12px 0; padding: 0; max-height: 30vh; overflow-y: auto; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); text-align: left; }
+.confirm-lines li { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; font-size: 14px; }
+.confirm-lines li span:last-child { flex: none; font-variant-numeric: tabular-nums; }
+.confirm-totals { text-align: left; }
+#confirm .modal-actions .btn { flex: 1; justify-content: center; }
 .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--ink); color: #fff; padding: 11px 18px; border-radius: 11px; box-shadow: 0 8px 24px rgba(0, 0, 0, .25); z-index: 50; max-width: 90vw; }
 .toast.bad { background: var(--danger); }
 

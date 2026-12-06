@@ -15,7 +15,7 @@
 </form>
 
 <section class="stats">
-    <div class="stat"><span class="stat-label">Gross sales</span><strong class="stat-value">#(summary.grossText)</strong><span class="stat-sub">#(summary.orders) orders</span></div>
+    <div class="stat"><span class="stat-label">Gross sales</span><strong class="stat-value">#(summary.grossText)</strong><span class="stat-sub">#(summary.orders) order#if(summary.orders != 1):s#endif</span></div>
     <div class="stat"><span class="stat-label">Average order</span><strong class="stat-value">#(summary.avgText)</strong><span class="stat-sub">Per completed order</span></div>
     <div class="stat"><span class="stat-label">Discounts given</span><strong class="stat-value">#(summary.discountText)</strong><span class="stat-sub">Already deducted from sales</span></div>
     <div class="stat"><span class="stat-label">VAT collected</span><strong class="stat-value">#(summary.taxText)</strong><span class="stat-sub">Included in gross sales</span></div>
@@ -26,7 +26,7 @@
     <h2>Daily sales</h2>
     <div class="bars dense">
         #for(bar in bars):
-        <div class="bar-col" title="#(bar.label) · #(bar.amountText) · #(bar.orders) orders">
+        <div class="bar-col" title="#(bar.label) · #(bar.amountText) · #(bar.orders) order#if(bar.orders != 1):s#endif">
             <div class="bar-track"><div class="bar-fill" style="height: #(bar.pct)%"></div></div>
             <span class="bar-label">#(bar.label)</span>
         </div>
