@@ -413,6 +413,9 @@ button, .btn, .tile, .chip, .method, .nav-link { touch-action: manipulation; }
     .as-cards td[data-label]::before { content: attr(data-label); flex: none; color: var(--muted); font-size: 13px; text-align: left; }
     .as-cards td.cell-title { grid-column: 1; display: block; text-align: left; padding-top: 0; }
     .as-cards tr:not(:has(.cell-badge)) td.cell-title { grid-column: 1 / -1; }
+    .as-cards td.cell-title a { display: inline-block; padding: 2px 0; font-size: 16px; font-weight: 600; }
+    .as-cards tr.struck td:nth-child(6) { text-decoration: none; }
+    .as-cards tr.struck td:nth-child(6) > span { text-decoration: line-through; }
     .as-cards td.cell-badge { grid-column: 2; grid-row: 1; justify-content: flex-end; padding-top: 0; }
     .as-cards td.cell-form { flex-direction: column; align-items: stretch; text-align: left; gap: 6px; }
     .as-cards td.cell-form form.mini input { flex: 1; width: auto; }
