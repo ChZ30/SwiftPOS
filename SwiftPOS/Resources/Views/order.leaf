@@ -9,7 +9,7 @@
         <a class="btn" href="/orders">Back</a>
         <button class="btn primary" type="button" onclick="window.print()">Print receipt</button>
         #if(canVoid):
-        <form method="post" action="/orders/#(order.id)/void" onsubmit="return confirm('Void this order and return the items to stock?')">
+        <form method="post" action="/orders/#(order.id)/void" data-confirm-title="Void this order?" data-confirm-text="#(order.orderNo) will be marked as voided and its items will go back into stock. It will no longer count as a sale. This can't be undone." data-confirm-button="Void order" data-confirm-tone="danger">
             <button class="btn danger" type="submit">Void order</button>
         </form>
         #endif
@@ -51,5 +51,17 @@
 
     <p class="receipt-foot">#(order.itemCount) item(s) · Thank you, come again!</p>
 </article>
+
+<dialog id="ask" class="modal noprint">
+    <div class="modal-body">
+        <h2 id="ask-title"></h2>
+        <p id="ask-text" class="muted"></p>
+        <div class="modal-actions">
+            <button id="ask-back" class="btn" type="button">Cancel</button>
+            <button id="ask-ok" class="btn danger" type="button">Confirm</button>
+        </div>
+    </div>
+</dialog>
+<script src="/js/products.js?v=20261210"></script>
 #endexport
 #endextend

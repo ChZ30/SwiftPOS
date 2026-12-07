@@ -429,7 +429,7 @@ private func reportRoutes(_ admin: RoutesBuilder) {
             itemsSold: summary.items, payments: paymentRows, hasPayments: !paymentRows.isEmpty,
             voidCount: summary.voidCount, voidText: Money.format(summary.voidTotal), hasVoids: summary.voidCount > 0,
             cashSalesCents: summary.cashSales, cashSalesText: Money.format(summary.cashSales),
-            floatInput: Money.plain(openingFloat), countedInput: saved.map { Money.plain($0.counted) } ?? "",
+            floatInput: openingFloat == 0 ? "" : Money.plain(openingFloat), countedInput: saved.map { Money.plain($0.counted) } ?? "",
             noteText: saved?.note ?? "", hasSaved: saved != nil, savedBy: saved?.by ?? "", savedAt: saved?.at ?? "",
             expectedText: Money.format(expected), statusLabel: statusLabel, statusClass: statusClass
         )

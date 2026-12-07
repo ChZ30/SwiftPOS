@@ -26,14 +26,14 @@
             <td class="actions"></td>
             #else:
             <td class="cell-form" data-label="Reset password">
-                <form class="mini" method="post" action="/staff/#(u.id)/password">
+                <form class="mini" method="post" action="/staff/#(u.id)/password" data-confirm-title="Change this password?" data-confirm-text="Set a new password for “#(u.fullName)” (#(u.username))? They will need it the next time they sign in." data-confirm-button="Change password" data-confirm-tone="good">
                     <input type="password" name="password" placeholder="New password" minlength="6" autocomplete="new-password" required>
                     <button class="btn small" type="submit">Set</button>
                 </form>
             </td>
             <td class="actions">
                 #if(u.id != me):
-                <form method="post" action="/staff/#(u.id)/delete" onsubmit="return confirm('Remove this staff member?')">
+                <form method="post" action="/staff/#(u.id)/delete" data-confirm-title="Remove this staff member?" data-confirm-text="“#(u.fullName)” (#(u.username)) will no longer be able to sign in. This can't be undone. People with sales on record can't be removed." data-confirm-button="Remove" data-confirm-tone="danger">
                     <button class="btn small danger-ghost" type="submit">Remove</button>
                 </form>
                 #else:
@@ -63,5 +63,17 @@
     <div class="form-actions wide"><button class="btn primary" type="submit">Add staff member</button></div>
 </form>
 #endif
+
+<dialog id="ask" class="modal">
+    <div class="modal-body">
+        <h2 id="ask-title"></h2>
+        <p id="ask-text" class="muted"></p>
+        <div class="modal-actions">
+            <button id="ask-back" class="btn" type="button">Cancel</button>
+            <button id="ask-ok" class="btn danger" type="button">Confirm</button>
+        </div>
+    </div>
+</dialog>
+<script src="/js/products.js?v=20261210"></script>
 #endexport
 #endextend

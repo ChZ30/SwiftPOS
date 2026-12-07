@@ -32,7 +32,17 @@
         else { diffEl.textContent = 'Short by ' + peso(-diff); diffEl.className = 'loss'; }
     }
 
-    floatEl.addEventListener('input', update);
-    countedEl.addEventListener('input', update);
+    // Only digits and one decimal point, with at most two decimals (letters are removed as you type or paste).
+    function clean(el) {
+        var v = el.value.replace(/[^0-9.]/g, '');
+        var dot = v.indexOf('.');
+        if (dot !== -1) {
+            v = v.slice(0, dot + 1) + v.slice(dot + 1).replace(/\./g, '').slice(0, 2);
+        }
+        if (v !== el.value) el.value = v;
+    }
+    [floatEl, countedEl].forEach(function (el) {
+        el.addEventListener('input', function () { clean(el); update(); });
+    });
     update();
 })();
