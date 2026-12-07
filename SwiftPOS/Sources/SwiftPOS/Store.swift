@@ -351,24 +351,22 @@ struct Store {
         }
     }
 
+    /// Edits the details of a product. Stock is deliberately NOT part of this update: the number on the
+    /// form can be out of date (a sale may happen while it is open), so stock only changes through
+    /// restock/removal, sales, voids and the opening balance, each of which writes a history line.
     func updateProduct(id: Int, _ p: ProductInput, by userId: Int = 0) async throws {
         guard try await isActive(id: id) else {
             throw FormError(message: "Archived products can't be edited. Restore the product first.")
         }
         let dup = try await q("SELECT id FROM products WHERE sku = ? AND id <> ?", [.s(p.sku), .i(id)])
         guard dup.isEmpty else { throw FormError(message: "SKU “\(p.sku)” already exists") }
-        let oldStock = try await q("SELECT stock FROM products WHERE id = ?", [.i(id)]).first?.intValue("stock") ?? 0
         try await q(
             """
             UPDATE products SET sku = ?, name = ?, category_id = ?, price_cents = ?, cost_cents = ?,
-                   stock = ?, low_stock_at = ? WHERE id = ?
+                   low_stock_at = ? WHERE id = ?
             """,
-            [.s(p.sku), .s(p.name), p.categoryId.map { .i($0) } ?? .null, .i(p.price), .i(p.cost), .i(p.stock), .i(p.lowStockAt), .i(id)]
+            [.s(p.sku), .s(p.name), p.categoryId.map { .i($0) } ?? .null, .i(p.price), .i(p.cost), .i(p.lowStockAt), .i(id)]
         )
-        if p.stock != oldStock {
-            try await logMovement(productId: id, change: p.stock - oldStock, after: p.stock,
-                                  reason: "edit", userId: userId)
-        }
     }
 
     func isActive(id: Int) async throws -> Bool {
@@ -380,22 +378,42 @@ struct Store {
         try await q("UPDATE products SET active = ? WHERE id = ?", [.i(active ? 1 : 0), .i(id)])
     }
 
-    /// Add (positive) or remove (negative) stock. Archived products can't be changed,
-    /// and you can never remove more than is on hand.
+    /// Add (positive) or remove (negative) stock. Archived products can't be changed, and you can never
+    /// remove more than is on hand. The product row is locked while this runs, so a sale at the same
+    /// moment can't slip in between the check and the change, and the history shows the true stock.
     func adjustStock(id: Int, delta: Int, by userId: Int = 0) async throws {
-        let rows = try await q("SELECT stock, active FROM products WHERE id = ?", [.i(id)])
-        guard let row = rows.first else { throw FormError(message: "Product not found") }
-        guard row.intValue("active") == 1 else {
-            throw FormError(message: "Archived products can't be restocked. Restore the product first.")
-        }
-        let stock = row.intValue("stock")
-        guard stock + delta >= 0 else {
-            throw FormError(message: "Only \(stock) in stock, so you can remove at most \(stock).")
-        }
-        try await q("UPDATE products SET stock = stock + ? WHERE id = ? AND active = 1 AND stock + ? >= 0",
-                    [.i(delta), .i(id), .i(delta)])
-        try await logMovement(productId: id, change: delta, after: stock + delta,
-                              reason: delta > 0 ? "restock" : "removal", userId: userId)
+        try await pools.withConnection { (conn: MySQLConnection) -> EventLoopFuture<Void> in
+            let work: EventLoopFuture<Void> = conn.simpleQuery("START TRANSACTION")
+                .flatMap { (_: [MySQLRow]) -> EventLoopFuture<[MySQLRow]> in
+                    conn.query("SELECT stock, active FROM products WHERE id = ? FOR UPDATE", [.i(id)])
+                }
+                .flatMapThrowing { (rows: [MySQLRow]) -> Void in
+                    guard let row = rows.first else { throw FormError(message: "Product not found") }
+                    guard row.intValue("active") == 1 else {
+                        throw FormError(message: "Archived products can't be restocked. Restore the product first.")
+                    }
+                    let stock = row.intValue("stock")
+                    guard stock + delta >= 0 else {
+                        throw FormError(message: "Only \(stock) in stock, so you can remove at most \(stock).")
+                    }
+                }
+                .flatMap { (_: Void) -> EventLoopFuture<[MySQLRow]> in
+                    conn.query("UPDATE products SET stock = stock + ? WHERE id = ?", [.i(delta), .i(id)])
+                }
+                .flatMap { (_: [MySQLRow]) -> EventLoopFuture<Void> in
+                    Store.logMovementTx(on: conn, productId: id, change: delta,
+                                        reason: delta > 0 ? "restock" : "removal", orderId: nil, userId: userId)
+                }
+                .flatMap { (_: Void) -> EventLoopFuture<[MySQLRow]> in
+                    conn.simpleQuery("COMMIT")
+                }
+                .map { (_: [MySQLRow]) -> Void in () }
+            return work.flatMapError { (error: Error) -> EventLoopFuture<Void> in
+                conn.simpleQuery("ROLLBACK").flatMapThrowing { (_: [MySQLRow]) -> Void in
+                    throw error
+                }
+            }
+        }.get()
     }
 
     /// Permanent delete: only for archived products that were never sold.

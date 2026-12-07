@@ -34,10 +34,17 @@
         <span>Cost (₱)</span>
         <input type="text" inputmode="decimal" name="cost" value="#if(draft):#(draft.cost)#else:#(product.costInput)#endif" placeholder="0.00">
     </label>
+    #if(action == "/products"):
     <label class="field">
         <span>Stock on hand</span>
         <input type="number" name="stock" min="0" step="1" value="#if(draft):#(draft.stock)#else:#(product.stock)#endif" placeholder="0">
     </label>
+    #else:
+    <div class="field">
+        <span>Stock on hand</span>
+        <p class="muted">#if(product):Currently #(product.stock).#endif To change it, use Restock or Remove on the Products page. That way a sale made while you edit can't be overwritten.</p>
+    </div>
+    #endif
     <label class="field">
         <span>Low-stock alert at</span>
         <input type="number" name="lowStockAt" min="0" step="1" value="#if(draft):#(draft.lowStockAt)#else:#(product.lowStockAt)#endif" placeholder="5">
