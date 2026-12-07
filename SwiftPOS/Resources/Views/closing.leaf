@@ -1,0 +1,69 @@
+#extend("layout"):
+#export("content"):
+<header class="page-head">
+    <div>
+        <h1>End of day</h1>
+        <p class="muted">Sales and cash count for #(date)#if(isToday): (today)#endif. Voided orders are not counted as sales.</p>
+    </div>
+    <button class="btn noprint" type="button" onclick="window.print()">Print</button>
+</header>
+
+<form class="filters noprint" method="get" action="/closing">
+    <label class="field inline"><span>Date</span><input type="date" name="date" value="#(date)"></label>
+    <button class="btn" type="submit">Show</button>
+</form>
+
+<section class="stats">
+    <div class="stat"><span class="stat-label">Gross sales</span><strong class="stat-value">#(grossText)</strong><span class="stat-sub">#(orders) order#if(orders != 1):s#endif</span></div>
+    <div class="stat"><span class="stat-label">Items sold</span><strong class="stat-value">#(itemsSold)</strong><span class="stat-sub">Across all orders</span></div>
+    <div class="stat"><span class="stat-label">Discounts given</span><strong class="stat-value">#(discountText)</strong><span class="stat-sub">Already deducted from sales</span></div>
+    <div class="stat"><span class="stat-label">VAT included</span><strong class="stat-value">#(taxText)</strong><span class="stat-sub">Part of gross sales</span></div>
+    <div class="stat #if(hasVoids):warn#endif"><span class="stat-label">Voided orders</span><strong class="stat-value">#(voidCount)</strong><span class="stat-sub">#(voidText) not counted as sales</span></div>
+</section>
+
+<section class="grid-2">
+    <div class="card">
+        <h2>Payment methods</h2>
+        #if(hasPayments == false):
+        <p class="empty">No sales on this day.</p>
+        #else:
+        <table class="table">
+            <thead><tr><th>Method</th><th class="num">Orders</th><th class="num">Total</th></tr></thead>
+            <tbody>
+            #for(p in payments):
+            <tr><td>#(p.label)#if(p.isCash): <span class="muted">(goes in the drawer)</span>#endif</td><td class="num">#(p.orders)</td><td class="num">#(p.totalText)</td></tr>
+            #endfor
+            </tbody>
+        </table>
+        #endif
+    </div>
+
+    <form id="closing-form" class="card form-grid" method="post" action="/closing" data-cash-sales="#(cashSalesCents)">
+        <h2 class="wide">Cash drawer</h2>
+        #if(hasSaved):
+        <p class="muted wide">Counted by #(savedBy) on #(savedAt). Saving again replaces this count.</p>
+        #endif
+        <input type="hidden" name="date" value="#(date)">
+        <label class="field">
+            <span>Opening float (₱)</span>
+            <input type="text" inputmode="decimal" name="openingFloat" value="#(floatInput)" placeholder="0.00">
+        </label>
+        <div class="field"><span>Cash sales</span><strong>#(cashSalesText)</strong></div>
+        <div class="field"><span>Expected in drawer</span><strong id="expected">#(expectedText)</strong></div>
+        <label class="field">
+            <span>Counted cash (₱)</span>
+            <input type="text" inputmode="decimal" name="counted" value="#(countedInput)" placeholder="0.00" required>
+        </label>
+        <div class="field"><span>Difference</span><strong id="difference" class="#(statusClass)">#(statusLabel)</strong></div>
+        <label class="field wide">
+            <span>Note (optional)</span>
+            <input type="text" name="note" maxlength="200" value="#(noteText)" placeholder="e.g. Paid supplier ₱200 from the drawer">
+        </label>
+        <div class="form-actions wide noprint">
+            <button class="btn primary" type="submit">Save count</button>
+        </div>
+    </form>
+</section>
+<script src="/js/closing.js?v=20261211"></script>
+#endexport
+#endextend

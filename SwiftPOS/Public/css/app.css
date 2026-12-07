@@ -454,3 +454,7 @@ button, .btn, .tile, .chip, .method, .nav-link { touch-action: manipulation; }
 /* Stock history */
 .gain { color: var(--good); font-weight: 600; }
 .loss { color: var(--danger); font-weight: 600; }
+
+/* End of day */
+.over { color: var(--warn); font-weight: 600; }
+#expected, #difference { font-size: 18px; font-variant-numeric: tabular-nums; }

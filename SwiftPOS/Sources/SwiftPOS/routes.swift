@@ -403,6 +403,64 @@ private func reportRoutes(_ admin: RoutesBuilder) {
         return (min(from, to), max(from, to))
     }
 
+    admin.get("closing") { req async throws -> Response in
+        let store = req.store
+        let date = req.dateParam("date", default: store.dateString())
+        let summary = try await store.closingSummary(date: date)
+        let saved = try await store.savedClosing(date: date)
+
+        let openingFloat = saved?.openingFloat ?? 0
+        let expected = Closing.expectedCash(openingFloat: openingFloat, cashSales: summary.cashSales)
+        var statusLabel = "Not counted yet"
+        var statusClass = ""
+        if let s = saved {
+            let st = Closing.status(difference: Closing.difference(counted: s.counted, expected: expected))
+            statusLabel = st.label
+            statusClass = st.cls
+        }
+        let paymentRows = summary.payments.map { p in
+            ClosingPaymentRow(label: Store.methodLabel(p.method), orders: p.orders,
+                              totalText: Money.format(p.total), isCash: p.method == "cash")
+        }
+        let ctx = ClosingContext(
+            page: req.page("End of day", "closing"), date: date, isToday: date == store.dateString(),
+            orders: summary.orders, grossText: Money.format(summary.gross),
+            discountText: Money.format(summary.discount), taxText: Money.format(summary.tax),
+            itemsSold: summary.items, payments: paymentRows, hasPayments: !paymentRows.isEmpty,
+            voidCount: summary.voidCount, voidText: Money.format(summary.voidTotal), hasVoids: summary.voidCount > 0,
+            cashSalesCents: summary.cashSales, cashSalesText: Money.format(summary.cashSales),
+            floatInput: Money.plain(openingFloat), countedInput: saved.map { Money.plain($0.counted) } ?? "",
+            noteText: saved?.note ?? "", hasSaved: saved != nil, savedBy: saved?.by ?? "", savedAt: saved?.at ?? "",
+            expectedText: Money.format(expected), statusLabel: statusLabel, statusClass: statusClass
+        )
+        return try await req.render("closing", ctx)
+    }
+
+    admin.post("closing") { req async throws -> Response in
+        struct ClosingForm: Content {
+            var date: String?
+            var openingFloat: String?
+            var counted: String?
+            var note: String?
+        }
+        let form = try req.content.decode(ClosingForm.self)
+        guard let date = form.date, date.count == 10, DateTools.isValid(date) else {
+            return req.back("/closing", err: "Pick a valid date")
+        }
+        let floatText = (form.openingFloat ?? "").trimmingCharacters(in: .whitespaces)
+        let parsedFloat: Int? = floatText.isEmpty ? 0 : Money.parse(floatText)
+        guard let opening = parsedFloat, opening < 100_000_000 else {
+            return closingRedirect(date: date, err: "Enter the opening float as an amount, like 1000 or 1000.00")
+        }
+        guard let counted = Money.parse(form.counted), counted < 100_000_000 else {
+            return closingRedirect(date: date, err: "Enter the cash you counted, like 5230.50")
+        }
+        let note = String((form.note ?? "").trimmingCharacters(in: .whitespacesAndNewlines).prefix(200))
+        try await req.store.saveClosing(date: date, openingFloat: opening, counted: counted,
+                                        note: note, userId: req.sessionUser?.id ?? 0)
+        return closingRedirect(date: date, msg: "End-of-day count saved")
+    }
+
     admin.get("stock") { req async throws -> Response in
         let store = req.store
         let from = req.dateParam("from", default: store.dateString(daysAgo: 29))

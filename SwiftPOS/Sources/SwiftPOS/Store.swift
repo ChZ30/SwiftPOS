@@ -138,6 +138,18 @@ struct Store {
                 INDEX idx_stock_product (product_id, id),
                 INDEX idx_stock_created (created_at)
             )
+            """,
+            """
+            CREATE TABLE IF NOT EXISTS day_closings (
+                business_date DATE NOT NULL PRIMARY KEY,
+                opening_float_cents INT NOT NULL DEFAULT 0,
+                expected_cash_cents INT NOT NULL,
+                counted_cash_cents INT NOT NULL,
+                difference_cents INT NOT NULL,
+                note VARCHAR(200) NOT NULL DEFAULT '',
+                closed_by INT NULL,
+                closed_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+            )
             """
         ]
         for sql in statements {

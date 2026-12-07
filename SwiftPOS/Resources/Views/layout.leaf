@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>#(page.title) · #(page.business)</title>
-    <link rel="stylesheet" href="/css/app.css?v=20261211">
+    <link rel="stylesheet" href="/css/app.css?v=20261212">
 </head>
 <body>
 <div class="shell">
@@ -31,6 +31,7 @@
             <a class="nav-link #if(page.active == "products"):active#endif" href="/products">Products</a>
             <a class="nav-link #if(page.active == "stock"):active#endif" href="/stock">Stock history</a>
             <a class="nav-link #if(page.active == "reports"):active#endif" href="/reports">Reports</a>
+            <a class="nav-link #if(page.active == "closing"):active#endif" href="/closing">End of day</a>
             <a class="nav-link #if(page.active == "staff"):active#endif" href="/staff">Staff</a>
             #endif
         </nav>
