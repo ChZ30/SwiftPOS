@@ -163,6 +163,8 @@ private func publicRoutes(_ app: Application) {
         req.session.data["username"] = found.user.username
         req.session.data["fullName"] = found.user.fullName
         req.session.data["role"] = found.user.role
+        req.session.data["stamp"] = SessionPolicy.fingerprint(found.hash)
+        req.session.data["seen"] = String(Int(Date().timeIntervalSince1970))
         return req.redirect(to: found.user.isAdmin ? "/" : "/pos")
     }
 
@@ -557,6 +559,10 @@ private func staffRoutes(_ admin: RoutesBuilder) {
         let form = try req.content.decode(PasswordForm.self)
         guard (form.password ?? "").count >= 6 else { return req.back("/staff", err: "Password must be at least 6 characters") }
         try await req.store.setPassword(userId: id, password: form.password ?? "")
+        // Resetting your own password should not sign you out of this browser.
+        if id == req.sessionUser?.id, let state = try await req.store.accountState(id: id) {
+            req.session.data["stamp"] = state.stamp
+        }
         return req.back("/staff", msg: "Password updated")
     }
 

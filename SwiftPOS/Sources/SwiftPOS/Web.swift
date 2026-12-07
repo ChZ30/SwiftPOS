@@ -92,13 +92,38 @@ struct PageInfo: Encodable {
 
 struct AuthMiddleware: AsyncMiddleware {
     func respond(to request: Request, chainingTo next: AsyncResponder) async throws -> Response {
-        guard request.sessionUser != nil else {
+        guard let user = request.sessionUser else {
             if request.url.path.hasPrefix("/api/") {
                 throw Abort(.unauthorized, reason: "Your session expired — please log in again")
             }
             return request.redirect(to: "/login")
         }
+
+        // Gone quiet for too long? Ask for the password again.
+        let now = Int(Date().timeIntervalSince1970)
+        let lastSeen = request.session.data["seen"].flatMap { Int($0) }
+        if SessionPolicy.isExpired(lastSeen: lastSeen, now: now, idleSeconds: SessionPolicy.idleSeconds()) {
+            return try endSession(request, why: "You were signed out after a period of inactivity")
+        }
+
+        // Is this still a real account, with the same role and the same password? Removing a person,
+        // changing their role or resetting their password all end their old sessions.
+        let state = try await request.store.accountState(id: user.id)
+        guard let state = state, state.role == user.role,
+              state.stamp == (request.session.data["stamp"] ?? "") else {
+            return try endSession(request, why: "Your account was changed. Please sign in again")
+        }
+
+        request.session.data["seen"] = String(now)
         return try await next.respond(to: request)
+    }
+
+    private func endSession(_ request: Request, why: String) throws -> Response {
+        request.session.destroy()
+        if request.url.path.hasPrefix("/api/") {
+            throw Abort(.unauthorized, reason: why)
+        }
+        return request.back("/login", err: why)
     }
 }
 
