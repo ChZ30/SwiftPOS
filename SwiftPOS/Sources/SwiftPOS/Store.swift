@@ -58,7 +58,7 @@ struct Store {
 
     // MARK: Schema + seed data
 
-    func migrate() async throws {
+    func migrate(requireSecrets: Bool = false) async throws {
         let statements = [
             """
             CREATE TABLE IF NOT EXISTS pos_users (
@@ -159,15 +159,24 @@ struct Store {
         // Seed users on first run.
         let userCount = try await q("SELECT COUNT(*) AS c FROM pos_users").first?.intValue("c") ?? 0
         if userCount == 0 {
+            // In production the built-in passwords (they are in the public source code) must never be used.
+            if requireSecrets && !SecretsPolicy.isAcceptable(Environment.get("ADMIN_PASSWORD")) {
+                throw StartupError(message: "Refusing to start: set ADMIN_PASSWORD (at least 8 characters, not a well-known default) before running in production.")
+            }
             let adminPassword = Environment.get("ADMIN_PASSWORD") ?? "admin123"
             try await q(
                 "INSERT INTO pos_users (username, full_name, password_hash, role) VALUES (?, ?, ?, 'admin')",
                 [.s("admin"), .s("Store Admin"), .s(try Bcrypt.hash(adminPassword))]
             )
-            try await q(
-                "INSERT INTO pos_users (username, full_name, password_hash, role) VALUES (?, ?, ?, 'cashier')",
-                [.s("cashier"), .s("Demo Cashier"), .s(try Bcrypt.hash(Environment.get("CASHIER_PASSWORD") ?? "cashier123"))]
-            )
+            let cashierPassword = Environment.get("CASHIER_PASSWORD")
+            if !requireSecrets || SecretsPolicy.isAcceptable(cashierPassword) {
+                try await q(
+                    "INSERT INTO pos_users (username, full_name, password_hash, role) VALUES (?, ?, ?, 'cashier')",
+                    [.s("cashier"), .s("Demo Cashier"), .s(try Bcrypt.hash(cashierPassword ?? "cashier123"))]
+                )
+            } else {
+                db.logger.warning("CASHIER_PASSWORD is missing or too weak, so the sample cashier account was not created.")
+            }
         }
 
         // Optional public demo login: every admin feature except account changes.

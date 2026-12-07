@@ -53,7 +53,9 @@ func configure(_ app: Application) throws {
     app.store = store
 
     // Create tables + demo data on first boot.
-    try blocking { try await store.migrate() }
+    // In production the built-in demo passwords are not allowed (see SecretsPolicy).
+    let requireSecrets = app.environment.isRelease
+    try blocking { try await store.migrate(requireSecrets: requireSecrets) }
     app.logger.info("SwiftPOS ready — database migrated")
 }
 
