@@ -24,4 +24,10 @@ final class StockHistoryTests: XCTestCase {
         XCTAssertEqual(options.filter { $0.selected }.map { $0.value }, ["sale"])
         XCTAssertEqual(StockReason.options(selected: "").filter { $0.selected }.map { $0.value }, [""])
     }
+
+    func testEditIsNoLongerAFilterButOldRowsStillHaveALabel() {
+        XCTAssertFalse(StockReason.all.contains("edit"))
+        XCTAssertFalse(StockReason.options(selected: "").contains { $0.value == "edit" })
+        XCTAssertEqual(StockReason.label("edit"), "Edited in product form")
+    }
 }

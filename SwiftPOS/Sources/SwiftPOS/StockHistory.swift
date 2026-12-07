@@ -5,7 +5,9 @@ import Foundation
 
 /// The kinds of stock movement and how they are shown.
 enum StockReason {
-    static let all = ["initial", "restock", "removal", "edit", "sale", "void"]
+    /// The reasons you can filter by. "edit" is no longer used (stock can't be changed in the product
+    /// form any more), but old history lines with that reason still get a label below.
+    static let all = ["initial", "restock", "removal", "sale", "void"]
 
     static func label(_ reason: String) -> String {
         switch reason {
