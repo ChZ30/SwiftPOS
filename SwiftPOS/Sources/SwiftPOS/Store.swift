@@ -123,6 +123,21 @@ struct Store {
                 FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE CASCADE,
                 FOREIGN KEY (product_id) REFERENCES products(id)
             )
+            """,
+            """
+            CREATE TABLE IF NOT EXISTS stock_movements (
+                id INT AUTO_INCREMENT PRIMARY KEY,
+                product_id INT NOT NULL,
+                change_qty INT NOT NULL,
+                stock_after INT NOT NULL,
+                reason VARCHAR(20) NOT NULL,
+                note VARCHAR(200) NOT NULL DEFAULT '',
+                order_id INT NULL,
+                user_id INT NULL,
+                created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                INDEX idx_stock_product (product_id, id),
+                INDEX idx_stock_created (created_at)
+            )
             """
         ]
         for sql in statements {
@@ -195,6 +210,17 @@ struct Store {
                     [.s(p.0), .s(p.1), .s(p.2), .i(p.3 * 100), .i(p.4 * 100), .i(p.5), .i(p.6)]
                 )
             }
+        }
+
+        // Stock history: the first time it runs, today's stock becomes the opening balance.
+        let historyCount = try await q("SELECT COUNT(*) AS c FROM stock_movements").first?.intValue("c") ?? 0
+        if historyCount == 0 {
+            try await q(
+                """
+                INSERT INTO stock_movements (product_id, change_qty, stock_after, reason, note)
+                SELECT id, stock, stock, 'initial', 'Opening balance' FROM products WHERE stock > 0
+                """
+            )
         }
     }
 
@@ -297,7 +323,7 @@ struct Store {
         try await q("SELECT COUNT(*) AS c FROM products WHERE active = 1 AND stock <= low_stock_at").first?.intValue("c") ?? 0
     }
 
-    func createProduct(_ p: ProductInput) async throws {
+    func createProduct(_ p: ProductInput, by userId: Int = 0) async throws {
         let dup = try await q("SELECT id FROM products WHERE sku = ?", [.s(p.sku)])
         guard dup.isEmpty else { throw FormError(message: "SKU “\(p.sku)” already exists") }
         try await q(
@@ -307,14 +333,19 @@ struct Store {
             """,
             [.s(p.sku), .s(p.name), p.categoryId.map { .i($0) } ?? .null, .i(p.price), .i(p.cost), .i(p.stock), .i(p.lowStockAt)]
         )
+        if p.stock > 0, let created = try await q("SELECT id FROM products WHERE sku = ?", [.s(p.sku)]).first {
+            try await logMovement(productId: created.intValue("id"), change: p.stock, after: p.stock,
+                                  reason: "initial", userId: userId)
+        }
     }
 
-    func updateProduct(id: Int, _ p: ProductInput) async throws {
+    func updateProduct(id: Int, _ p: ProductInput, by userId: Int = 0) async throws {
         guard try await isActive(id: id) else {
             throw FormError(message: "Archived products can't be edited. Restore the product first.")
         }
         let dup = try await q("SELECT id FROM products WHERE sku = ? AND id <> ?", [.s(p.sku), .i(id)])
         guard dup.isEmpty else { throw FormError(message: "SKU “\(p.sku)” already exists") }
+        let oldStock = try await q("SELECT stock FROM products WHERE id = ?", [.i(id)]).first?.intValue("stock") ?? 0
         try await q(
             """
             UPDATE products SET sku = ?, name = ?, category_id = ?, price_cents = ?, cost_cents = ?,
@@ -322,6 +353,10 @@ struct Store {
             """,
             [.s(p.sku), .s(p.name), p.categoryId.map { .i($0) } ?? .null, .i(p.price), .i(p.cost), .i(p.stock), .i(p.lowStockAt), .i(id)]
         )
+        if p.stock != oldStock {
+            try await logMovement(productId: id, change: p.stock - oldStock, after: p.stock,
+                                  reason: "edit", userId: userId)
+        }
     }
 
     func isActive(id: Int) async throws -> Bool {
@@ -335,7 +370,7 @@ struct Store {
 
     /// Add (positive) or remove (negative) stock. Archived products can't be changed,
     /// and you can never remove more than is on hand.
-    func adjustStock(id: Int, delta: Int) async throws {
+    func adjustStock(id: Int, delta: Int, by userId: Int = 0) async throws {
         let rows = try await q("SELECT stock, active FROM products WHERE id = ?", [.i(id)])
         guard let row = rows.first else { throw FormError(message: "Product not found") }
         guard row.intValue("active") == 1 else {
@@ -347,6 +382,8 @@ struct Store {
         }
         try await q("UPDATE products SET stock = stock + ? WHERE id = ? AND active = 1 AND stock + ? >= 0",
                     [.i(delta), .i(id), .i(delta)])
+        try await logMovement(productId: id, change: delta, after: stock + delta,
+                              reason: delta > 0 ? "restock" : "removal", userId: userId)
     }
 
     /// Permanent delete: only for archived products that were never sold.
@@ -361,6 +398,7 @@ struct Store {
         guard sold == 0 else {
             throw FormError(message: "This product is on past orders, so it can't be deleted. Leave it archived to keep your sales history.")
         }
+        try await q("DELETE FROM stock_movements WHERE product_id = ?", [.i(id)])
         try await q("DELETE FROM products WHERE id = ?", [.i(id)])
     }
 
@@ -499,7 +537,10 @@ struct Store {
                                     conn.query("UPDATE products SET stock = stock - ? WHERE id = ?",
                                                [.i(line.qty), .i(line.productId)])
                                 }
-                                .map { (_: [MySQLRow]) -> Void in () }
+                                .flatMap { (_: [MySQLRow]) -> EventLoopFuture<Void> in
+                                    Store.logMovementTx(on: conn, productId: line.productId, change: -line.qty,
+                                                        reason: "sale", orderId: orderId, userId: cashierId)
+                                }
                             }
                             .flatMap { (_: Void) -> EventLoopFuture<[MySQLRow]> in
                                 conn.simpleQuery("COMMIT")
@@ -524,7 +565,7 @@ struct Store {
         return result
     }
 
-    func voidOrder(id: Int) async throws {
+    func voidOrder(id: Int, by userId: Int = 0) async throws {
         try await pools.withConnection { (conn: MySQLConnection) -> EventLoopFuture<Void> in
             let work: EventLoopFuture<Void> = conn.simpleQuery("START TRANSACTION")
                 .flatMap { (_: [MySQLRow]) -> EventLoopFuture<[MySQLRow]> in
@@ -543,7 +584,11 @@ struct Store {
                     Store.runSequentially(items, on: conn.eventLoop) { (item: MySQLRow) -> EventLoopFuture<Void> in
                         conn.query("UPDATE products SET stock = stock + ? WHERE id = ?",
                                    [.i(item.intValue("qty")), .i(item.intValue("product_id"))])
-                            .map { (_: [MySQLRow]) -> Void in () }
+                            .flatMap { (_: [MySQLRow]) -> EventLoopFuture<Void> in
+                                Store.logMovementTx(on: conn, productId: item.intValue("product_id"),
+                                                    change: item.intValue("qty"), reason: "void",
+                                                    orderId: id, userId: userId)
+                            }
                     }
                 }
                 .flatMap { (_: Void) -> EventLoopFuture<[MySQLRow]> in

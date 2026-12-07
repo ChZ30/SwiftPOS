@@ -1,0 +1,55 @@
+#extend("layout"):
+#export("content"):
+<header class="page-head">
+    <div>
+        <h1>Stock history</h1>
+        <p class="muted">#(rowCount) movement#if(rowCount != 1):s#endif between #(from) and #(to)#if(productName): · only “#(productName)”#endif</p>
+    </div>
+    #if(hasProduct):
+    <a class="btn" href="/stock?from=#(from)&to=#(to)">Show all products</a>
+    #endif
+</header>
+
+<form class="filters" method="get" action="/stock">
+    <label class="field inline"><span>From</span><input type="date" name="from" value="#(from)"></label>
+    <label class="field inline"><span>To</span><input type="date" name="to" value="#(to)"></label>
+    <label class="field inline">
+        <span>Reason</span>
+        <select name="reason">
+            #for(r in reasons):
+            <option value="#(r.value)" #if(r.selected):selected#endif>#(r.label)</option>
+            #endfor
+        </select>
+    </label>
+    #if(hasProduct):
+    <input type="hidden" name="product" value="#(productId)">
+    #endif
+    <button class="btn" type="submit">Apply</button>
+</form>
+
+<div class="card flush">
+    #if(hasRows == false):
+    <p class="empty pad">No stock movements for this period.</p>
+    #else:
+    <table class="table as-cards">
+        <thead>
+            <tr><th>When</th><th>Product</th><th class="num">Change</th><th class="num">Stock after</th><th>Reason</th><th>By</th></tr>
+        </thead>
+        <tbody>
+        #for(m in rows):
+        <tr>
+            <td data-label="When">#(m.createdAt)</td>
+            <td class="cell-title">#(m.product) <span class="muted">#(m.sku)</span></td>
+            <td class="num" data-label="Change"><span class="#if(m.isGain):gain#else:loss#endif">#(m.changeText)</span></td>
+            <td class="num" data-label="Stock after">#(m.stockAfter)</td>
+            <td data-label="Reason">#if(m.hasOrder):<a href="/orders/#(m.orderId)">#(m.reasonLabel) #(m.orderNo)</a>#else:#(m.reasonLabel)#endif</td>
+            <td data-label="By">#(m.who)</td>
+        </tr>
+        #endfor
+        </tbody>
+    </table>
+    #endif
+</div>
+<p class="muted">Shows the latest 300 movements for the filters above. Sales and voids are recorded automatically.</p>
+#endexport
+#endextend

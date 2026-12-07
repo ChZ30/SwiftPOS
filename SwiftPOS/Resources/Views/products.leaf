@@ -37,6 +37,7 @@
                 </form>
             </td>
             <td class="actions">
+                <a class="btn small ghost" href="/stock?product=#(p.id)">History</a>
                 #if(p.active):
                 <a class="btn small" href="/products/#(p.id)/edit">Edit</a>
                 #else:

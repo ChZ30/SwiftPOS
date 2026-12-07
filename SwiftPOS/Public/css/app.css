@@ -450,3 +450,7 @@ button, .btn, .tile, .chip, .method, .nav-link { touch-action: manipulation; }
 .btn.good-ghost:hover { background: var(--good-soft); }
 #ask .modal-actions .btn { flex: 1; justify-content: center; }
 .btn.is-disabled { opacity: .5; cursor: not-allowed; pointer-events: none; }
+
+/* Stock history */
+.gain { color: var(--good); font-weight: 600; }
+.loss { color: var(--danger); font-weight: 600; }

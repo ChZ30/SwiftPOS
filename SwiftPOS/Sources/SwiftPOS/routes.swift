@@ -258,7 +258,7 @@ private func orderRoutes(_ auth: RoutesBuilder, _ admin: RoutesBuilder) {
     admin.post("orders", ":id", "void") { req async throws -> Response in
         guard let id = req.parameters.get("id", as: Int.self) else { throw Abort(.badRequest) }
         do {
-            try await req.store.voidOrder(id: id)
+            try await req.store.voidOrder(id: id, by: req.sessionUser?.id ?? 0)
             return req.back("/orders/\(id)", msg: "Order voided and stock restored")
         } catch let abort as Abort {
             return req.back("/orders/\(id)", err: abort.reason)
@@ -289,7 +289,7 @@ private func productRoutes(_ admin: RoutesBuilder) {
         do {
             let input = try form.parsed()
             try await ensureUniqueProductName(input.name, excluding: nil, store: req.store)
-            try await req.store.createProduct(input)
+            try await req.store.createProduct(input, by: req.sessionUser?.id ?? 0)
             return req.back("/products", msg: "Product created")
         } catch let e as FormError {
             let ctx = ProductFormContext(page: req.page("New product", "products").withError(e.message),
@@ -321,7 +321,7 @@ private func productRoutes(_ admin: RoutesBuilder) {
         do {
             let input = try form.parsed()
             try await ensureUniqueProductName(input.name, excluding: id, store: req.store)
-            try await req.store.updateProduct(id: id, input)
+            try await req.store.updateProduct(id: id, input, by: req.sessionUser?.id ?? 0)
             return req.back("/products", msg: "Product updated")
         } catch let e as FormError {
             let ctx = ProductFormContext(page: req.page("Edit product", "products").withError(e.message),
@@ -340,7 +340,7 @@ private func productRoutes(_ admin: RoutesBuilder) {
             return req.back("/products", err: "Enter a whole number to add (or a negative number to remove)")
         }
         do {
-            try await req.store.adjustStock(id: id, delta: delta)
+            try await req.store.adjustStock(id: id, delta: delta, by: req.sessionUser?.id ?? 0)
             return req.back("/products", msg: "Stock updated")
         } catch let e as FormError {
             return req.back("/products", err: e.message)
@@ -401,6 +401,29 @@ private func reportRoutes(_ admin: RoutesBuilder) {
         let from = req.dateParam("from", default: store.dateString(daysAgo: 6))
         let to = req.dateParam("to", default: store.dateString())
         return (min(from, to), max(from, to))
+    }
+
+    admin.get("stock") { req async throws -> Response in
+        let store = req.store
+        let from = req.dateParam("from", default: store.dateString(daysAgo: 29))
+        let to = req.dateParam("to", default: store.dateString())
+        let (lo, hi) = (min(from, to), max(from, to))
+        let reasonText = req.query[String.self, at: "reason"] ?? ""
+        let reason = StockReason.all.contains(reasonText) ? reasonText : ""
+        let productId = req.query[Int.self, at: "product"]
+        var productName: String? = nil
+        if let pid = productId, let product = try await store.product(id: pid) {
+            productName = product.name
+        }
+        let rows = try await store.stockMovements(from: lo, to: hi, reason: reason.isEmpty ? nil : reason,
+                                                  productId: productId)
+        let ctx = StockHistoryContext(
+            page: req.page("Stock history", "stock"), from: lo, to: hi, reason: reason,
+            reasons: StockReason.options(selected: reason), rows: rows, rowCount: rows.count,
+            hasRows: !rows.isEmpty, hasProduct: productId != nil,
+            productId: productId.map { String($0) } ?? "", productName: productName
+        )
+        return try await req.render("stock-history", ctx)
     }
 
     admin.get("reports") { req async throws -> Response in
