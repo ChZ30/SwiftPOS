@@ -542,7 +542,7 @@ private func staffRoutes(_ admin: RoutesBuilder) {
             return req.back("/staff", err: "Username must be 3–30 characters: letters, numbers, dot, dash or underscore")
         }
         guard !fullName.isEmpty, fullName.count <= 100 else { return req.back("/staff", err: "Enter the staff member's name") }
-        guard password.count >= 6 else { return req.back("/staff", err: "Password must be at least 6 characters") }
+        if let problem = PasswordRules.problem(password) { return req.back("/staff", err: problem) }
         guard ["admin", "cashier"].contains(role) else { return req.back("/staff", err: "Invalid role") }
 
         do {
@@ -557,7 +557,7 @@ private func staffRoutes(_ admin: RoutesBuilder) {
         struct PasswordForm: Content { var password: String? }
         guard let id = req.parameters.get("id", as: Int.self) else { throw Abort(.badRequest) }
         let form = try req.content.decode(PasswordForm.self)
-        guard (form.password ?? "").count >= 6 else { return req.back("/staff", err: "Password must be at least 6 characters") }
+        if let problem = PasswordRules.problem(form.password ?? "") { return req.back("/staff", err: problem) }
         try await req.store.setPassword(userId: id, password: form.password ?? "")
         // Resetting your own password should not sign you out of this browser.
         if id == req.sessionUser?.id, let state = try await req.store.accountState(id: id) {

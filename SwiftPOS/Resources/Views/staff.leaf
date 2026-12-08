@@ -27,7 +27,7 @@
             #else:
             <td class="cell-form" data-label="Reset password">
                 <form class="mini" method="post" action="/staff/#(u.id)/password" data-confirm-title="Change this password?" data-confirm-text="Set a new password for “#(u.fullName)” (#(u.username))? They will need it the next time they sign in." data-confirm-button="Change password" data-confirm-tone="good">
-                    <input type="password" name="password" placeholder="New password" minlength="6" autocomplete="new-password" required>
+                    <input type="password" name="password" placeholder="New password" minlength="8" autocomplete="new-password" data-showable required>
                     <button class="btn small" type="submit">Set</button>
                 </form>
             </td>
@@ -52,7 +52,7 @@
     <h2 class="wide">Add a staff member</h2>
     <label class="field"><span>Full name</span><input type="text" name="fullName" maxlength="100" required></label>
     <label class="field"><span>Username</span><input type="text" name="username" maxlength="30" autocapitalize="none" required></label>
-    <label class="field"><span>Password</span><input type="password" name="password" minlength="6" autocomplete="new-password" required></label>
+    <label class="field"><span>Password</span><input type="password" name="password" minlength="8" autocomplete="new-password" data-showable required></label>
     <label class="field">
         <span>Role</span>
         <select name="role">
@@ -74,6 +74,7 @@
         </div>
     </div>
 </dialog>
+<script src="/js/password-toggle.js?v=20261213"></script>
 <script src="/js/products.js?v=20261210"></script>
 #endexport
 #endextend
