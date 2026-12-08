@@ -465,6 +465,7 @@ On the next start the app rebuilds the tables, the sample catalogue and the admi
 - **A stock ledger.** Every stock change (opening, restock, removal, sale, void) writes a history line inside the same transaction, so the history always adds up to the stock on the shelf. A test checks this after a mix of operations.
 - **Tests that hit a real database.** The race conditions that matter (last item, rushes of simultaneous sales, double voids, lost restocks) are tested against MySQL, locally and in CI.
 - **CI that matches production.** GitHub Actions builds with the same Swift image and flags as the Dockerfile, runs a MySQL 8 service, and gates the Render deploy.
+- **Dependency updates.** Dependabot opens weekly pull requests for outdated Swift packages and GitHub Actions. Each one runs the full CI before it can be merged.
 - **Server-side pricing.** The browser sends only product ids and quantities; prices, discounts and VAT are computed on the server. The same goes for the end-of-day expected cash.
 - **Role-based access control** (cashier vs admin) enforced in middleware, including API routes.
 - **Sessions that notice change.** Every request re-checks the account: removing a person, changing their role or resetting their password ends their old sessions, and idle sessions expire.
