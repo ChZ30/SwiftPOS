@@ -23,7 +23,8 @@ let package = Package(
             name: "SwiftPOSTests",
             dependencies: [
                 "SwiftPOS",
-                .product(name: "Vapor", package: "vapor")
+                .product(name: "Vapor", package: "vapor"),
+                .product(name: "MySQLKit", package: "mysql-kit")
             ]
         )
     ]

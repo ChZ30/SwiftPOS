@@ -1,6 +1,6 @@
 name: CI
 
-# Builds the app and runs the unit tests on every push and pull request.
+# Builds the app, runs the unit tests and the database tests on every push and pull request.
 # This only reports problems; it does not deploy anything.
 on:
   push:
@@ -10,7 +10,24 @@ on:
 jobs:
   build-and-test:
     runs-on: ubuntu-latest
-    container: swift:6.0.2
+    # The same toolchain image as the Dockerfile, so CI and the Render build agree.
+    container: swift:6.0-noble
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: secret
+          MYSQL_DATABASE: swiftpos_test
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -psecret"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+    env:
+      # Where the database tests find MySQL (the service above, reachable by its name).
+      TEST_DB_HOST: mysql
+      TEST_DB_NAME: swiftpos_test
+      TEST_DB_PASSWORD: secret
     defaults:
       run:
         working-directory: SwiftPOS
@@ -21,11 +38,14 @@ jobs:
         uses: actions/cache@v4
         with:
           path: SwiftPOS/.build
-          key: swift-${{ hashFiles('SwiftPOS/Package.resolved') }}
-          restore-keys: swift-
+          key: swift-noble-${{ hashFiles('SwiftPOS/Package.resolved') }}
+          restore-keys: swift-noble-
 
-      - name: Build
+      - name: Build (debug)
         run: swift build
 
-      - name: Test
+      - name: Build (release, same flags as the Dockerfile)
+        run: swift build -c release --static-swift-stdlib
+
+      - name: Test (unit tests and database tests)
         run: swift test
