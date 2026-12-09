@@ -1,6 +1,6 @@
 # SwiftPOS
 
-[![CI](https://github.com/ChZ30/SwiftPOS/actions/workflows/ci.yml/badge.svg)](https://github.com/ChZ30/SwiftPOS/actions/workflows/ci.yml)
+[![CI](https://github.com/ChZ30/swift/actions/workflows/ci.yml/badge.svg)](https://github.com/ChZ30/swift/actions/workflows/ci.yml)
 
 A small-business point-of-sale and inventory system written in Swift with **Vapor 4**, **MySQL** ([MySQLKit](https://github.com/vapor/mysql-kit)) and **Leaf** templates.
 
@@ -16,7 +16,6 @@ Built as a portfolio project that goes beyond CRUD: it handles real shop concern
 - Data lives in a free TiDB Cloud (MySQL-compatible) database, so it survives restarts.
 - **Demo login:** it is shown under the sign-in form on the live site (the `demo` account). It can use every feature, including the dashboard, products, stock history, end of day, orders, voiding and reports. Adding staff, resetting passwords and removing people are turned off.
 - The demo data is shared by all visitors and is reset from time to time, so it may look different from the screenshots below. The [user manual](#user-manual) shows every screen.
-- The demo data is fake. Please don't enter real personal information.
 
 ## Contents
 
@@ -32,9 +31,6 @@ Built as a portfolio project that goes beyond CRUD: it handles real shop concern
 - [Project layout](#project-layout)
 - [Known limitations](#known-limitations)
 - [Roadmap](#roadmap)
-- [How this was built](#how-this-was-built)
-- [What I learned](#what-i-learned)
-- [License](#license)
 
 ## Tech stack
 
@@ -70,11 +66,6 @@ Built as a portfolio project that goes beyond CRUD: it handles real shop concern
 - End of day: the day's totals, a cash-drawer count (opening float, expected cash, counted cash, over / short) and a print view
 - Staff: create cashiers/admins, reset passwords, remove accounts, with confirmation dialogs
 
-**Phones and tablets**
-- A top bar with a slide-in menu replaces the sidebar
-- The register keeps the product grid on screen; the current sale opens as a bottom sheet from a bar that shows the item count and total
-- Orders, Products and Staff turn into stacked cards instead of wide tables, and form fields are sized for touch
-
 **Safety**
 - Confirmation dialogs before voiding, clearing a sale, archiving, deleting, removing a category and changing accounts
 - Signed out after a period of inactivity; sessions end when the account is removed, its role changes or its password is reset
@@ -91,18 +82,18 @@ No `libmysqlclient-dev` is needed; MySQLKit is pure Swift.
 
 ### Quick start in GitHub Codespaces
 
-These commands assume the repository is named `SwiftPOS`, so it lives in `/workspaces/SwiftPOS` and the app is in the `SwiftPOS` folder inside it. If yours has a different name, replace the first `SwiftPOS` in the paths with it.
+These commands assume the repository is named `swift`, so it lives in `/workspaces/swift`. If yours has a different name, replace `swift` in the paths with it.
 
 **A. New Codespace** (first time, or after deleting the old one)
 
 The Swift toolchain is not stored in git, so install it once per Codespace:
 
 ```bash
-cd /workspaces/SwiftPOS
+cd /workspaces/swift
 wget https://download.swift.org/swift-6.0.2-release/ubuntu2404/swift-6.0.2-RELEASE/swift-6.0.2-RELEASE-ubuntu24.04.tar.gz
 tar xzf swift-6.0.2-RELEASE-ubuntu24.04.tar.gz
 rm swift-6.0.2-RELEASE-ubuntu24.04.tar.gz
-echo 'export PATH=/workspaces/SwiftPOS/swift-6.0.2-RELEASE-ubuntu24.04/usr/bin:$PATH' >> ~/.bashrc
+echo 'export PATH=/workspaces/swift/swift-6.0.2-RELEASE-ubuntu24.04/usr/bin:$PATH' >> ~/.bashrc
 source ~/.bashrc
 swift --version        # should print Swift version 6.0.2
 ```
@@ -117,7 +108,7 @@ docker start mysql-demo || docker run --name mysql-demo \
   -p 3306:3306 -d mysql:8.0
 docker exec mysql-demo mysqladmin ping -u root -psecret   # repeat until "mysqld is alive"
 
-cd /workspaces/SwiftPOS/SwiftPOS
+cd /workspaces/swift/SwiftPOS
 ADMIN_PASSWORD='choose-a-strong-password' DEMO_PASSWORD='choose-a-demo-password' swift run
 ```
 
@@ -131,7 +122,7 @@ Your files, the Swift toolchain and the database container should still be there
 docker start mysql-demo
 docker exec mysql-demo mysqladmin ping -u root -psecret   # repeat until "mysqld is alive"
 
-cd /workspaces/SwiftPOS/SwiftPOS
+cd /workspaces/swift/SwiftPOS
 swift run
 ```
 
@@ -191,7 +182,7 @@ Tables and demo data (products, categories, users) are created automatically on 
 | `No such container: mysql-demo` | The Codespace was rebuilt. Run the `docker run ...` command from part A to create it again. |
 | App crashes at startup with `Connection refused` | MySQL is not running. Run `docker start mysql-demo` and wait for `mysqld is alive`. |
 | `Address already in use` | Another copy is still running. Press `Ctrl + C` in its terminal, or run `pkill -f SwiftPOS`. |
-| `Could not find Package.swift` | You are in the wrong folder. Run `cd /workspaces/SwiftPOS/SwiftPOS`, or find it with `find . -name Package.swift -not -path "*/.build/*"`. |
+| `Could not find Package.swift` | You are in the wrong folder. Run `cd /workspaces/swift/SwiftPOS`, or find it with `find . -name Package.swift -not -path "*/.build/*"`. |
 | Login fails against the local database after testing a hosted one | Clear the leftover settings: `unset DB_PASSWORD DB_HOST DB_PORT DB_USER DB_NAME DB_TLS`. |
 | Build acting up | `swift package clean && rm -rf .build && swift build` |
 
@@ -204,7 +195,7 @@ cd SwiftPOS
 swift test
 ```
 
-This runs the **unit tests** (money formatting and parsing, discount and VAT rules, name matching, form validation, roles, passwords, sessions, stock history labels, the cash-drawer maths). They need no database. In total there are 46 tests: 36 unit tests and 10 database tests (the database tests are skipped unless a database is configured, as described next).
+This runs the **unit tests** (money formatting and parsing, discount and VAT rules, name matching, form validation, roles, passwords, sessions, stock history labels, the cash-drawer maths). They need no database.
 
 The **database tests** run real checkouts, voids and restocks against MySQL. They are skipped unless `TEST_DB_HOST` is set:
 
@@ -264,8 +255,6 @@ The left sidebar is your main navigation:
 
 Your name and role are shown at the bottom of the sidebar, above **Log out**.
 
-**On a phone** the sidebar is replaced by a top bar with a menu button (three lines, top left). Tap it to open the menu; tap outside it, press `Esc` or choose a page to close it.
-
 ### 3. Dashboard (admin)
 
 ![Dashboard](docs/screenshots/02-dashboard.jpg)
@@ -301,8 +290,6 @@ The dashboard summarises how the shop is doing today and over the last 7 days:
 4. After you confirm, the sale is saved, stock is reduced, and the receipt opens.
 
 The totals shown are for convenience only. Prices, discounts and VAT are recalculated on the server when you confirm.
-
-**On a phone**, the products fill the screen. After you tap a product, a bar appears at the bottom with the item count and total (for example "3 items - View sale - ₱228.00"). Tap it to open **Current sale**, where you set the discount and payment and press **Charge**; **Close** puts the sale away without clearing it. Orders, Products and Staff show each row as a card, and other wide tables and charts scroll sideways inside their box.
 
 ### 5. Orders and receipts
 
@@ -513,8 +500,6 @@ Example: `BUSINESS_NAME="Kape Kita" TAX_RATE=12 swift run`
 
 ```
 .github/workflows/ci.yml   (at the repository root) build + test on every push
-.github/dependabot.yml     (at the repository root) weekly dependency update checks
-LICENSE                    (at the repository root) MIT
 SwiftPOS/
   Package.swift
   Dockerfile
@@ -568,22 +553,3 @@ SwiftPOS/
 - [ ] Customer records and loyalty points
 - [ ] Split payments and tips
 - [ ] docker-compose for one-command local setup (app + MySQL)
-
-## How this was built
-
-SwiftPOS was built with an AI coding assistant (Claude, by Anthropic) as a pair-programming and review partner. I say so openly because it is part of how I learn and work, and because a project is best judged on what it does and how it is checked.
-
-My part was deciding what a small shop needs (the roles, the stock history, the end-of-day count), trying every screen on a laptop and a phone and reporting what was wrong (duplicate names, missing confirmations, layouts that broke on a phone), testing each change, and setting up and running the database, hosting and CI. The assistant drafted and explained code, suggested approaches such as transactions with row locks and session checks, and reviewed what I found. I treat its output like any other code: I read it, run it, and keep tests so that a change can be checked instead of trusted. I'm glad to walk through any part of the code.
-
-## What I learned
-
-- **Code that works can still be unsafe.** The first version built SQL from strings and stored plain-text passwords. Rewriting it with parameterised queries and bcrypt showed me why those matter.
-- **Two cashiers can race.** Selling the last item at the same moment needs a database transaction, a row lock and a test that really runs both sales at once.
-- **Databases differ.** The same code behaved differently on TiDB than on MySQL (stricter SQL syntax, and text compared with capital letters mattering). I found that by deploying, so the differences are written down above.
-- **Browsers cache.** A new stylesheet looked broken until a hard refresh, so asset links now carry a version number.
-- **Details are the product.** Confirmation dialogs, clear error messages, singular and plural words and phone layouts took as long as some features, and they are what a user notices first.
-- **Automation catches mistakes.** CI builds a release binary and runs the tests before the deploy, so a broken change is stopped before it reaches the live site.
-
-## License
-
-[MIT](../LICENSE). You are free to use and learn from the code; please keep the copyright notice.
