@@ -189,6 +189,7 @@ Tables and demo data (products, categories, users) are created automatically on 
 |---|---|
 | `swift: command not found` | Run `source ~/.bashrc`. If it is still missing, install the toolchain (Codespaces part A above). |
 | `No such container: mysql-demo` | The Codespace was rebuilt. Run the `docker run ...` command from part A to create it again. |
+| `container with given ID already exists`, or `container name "/mysql-demo" is already in use` | Docker kept a broken copy of the container after the Codespace restarted. Delete it with `docker rm -f mysql-demo`, then run the `docker run ...` command from part A to create a fresh one. The local data is lost, which is fine for demo data. |
 | App crashes at startup with `Connection refused` | MySQL is not running. Run `docker start mysql-demo` and wait for `mysqld is alive`. |
 | `Address already in use` | Another copy is still running. Press `Ctrl + C` in its terminal, or run `pkill -f SwiftPOS`. |
 | `Could not find Package.swift` | You are in the wrong folder. Run `cd /workspaces/SwiftPOS/SwiftPOS`, or find it with `find . -name Package.swift -not -path "*/.build/*"`. |

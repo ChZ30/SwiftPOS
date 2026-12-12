@@ -24,8 +24,25 @@ extension Application {
 func configure(_ app: Application) throws {
     app.views.use(.leaf)
     app.middleware.use(FileMiddleware(publicDirectory: app.directory.publicDirectory))
-    app.middleware.use(app.sessions.middleware)
+
+    // The session cookie: hidden from page scripts (HttpOnly), not sent along with requests that
+    // start on other websites (SameSite), and sent over HTTPS only in production (Secure).
+    // This must be set before the sessions middleware is added below.
+    let secureCookies = app.environment.isRelease
+    app.sessions.configuration.cookieFactory = { sessionID in
+        HTTPCookies.Value(
+            string: sessionID.string,
+            expires: Date(timeIntervalSinceNow: 60 * 60 * 24 * 7),
+            maxAge: nil,
+            domain: nil,
+            path: "/",
+            isSecure: secureCookies,
+            isHTTPOnly: true,
+            sameSite: .lax
+        )
+    }
     app.sessions.use(.memory)
+    app.middleware.use(app.sessions.middleware)
 
     // TLS is required by hosted databases such as TiDB Cloud. Set DB_TLS=true to enable it.
     let useTLS = Environment.get("DB_TLS")?.lowercased() == "true"
@@ -51,6 +68,7 @@ func configure(_ app: Application) throws {
     let db = pools.database(logger: app.logger)
     let store = Store(pools: pools, db: db, config: ShopConfig.load())
     app.store = store
+    app.loginThrottle = LoginThrottle()
 
     // Create tables + demo data on first boot.
     // In production the built-in demo passwords are not allowed (see SecretsPolicy).

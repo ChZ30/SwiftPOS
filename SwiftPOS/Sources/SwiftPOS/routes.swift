@@ -154,11 +154,21 @@ private func publicRoutes(_ app: Application) {
     app.post("login") { req async throws -> Response in
         let form = try req.content.decode(LoginForm.self)
         let username = form.username.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+
+        // Too many wrong passwords for this account? Refuse without even checking the password.
+        let throttleKey = String(username.prefix(64))
+        let waitSeconds = await req.application.loginThrottle.secondsLocked(throttleKey)
+        if waitSeconds > 0 {
+            return req.back("/login", err: LoginThrottle.lockedMessage(seconds: waitSeconds))
+        }
+
         let found = try await req.store.findUser(username: username)
         guard let found = found,
               (try? Bcrypt.verify(form.password, created: found.hash)) == true else {
+            await req.application.loginThrottle.recordFailure(throttleKey)
             return req.back("/login", err: "Wrong username or password")
         }
+        await req.application.loginThrottle.recordSuccess(throttleKey)
         req.session.data["userId"] = String(found.user.id)
         req.session.data["username"] = found.user.username
         req.session.data["fullName"] = found.user.fullName
