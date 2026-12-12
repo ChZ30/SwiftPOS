@@ -45,7 +45,7 @@ Built as a portfolio project that goes beyond CRUD: it handles real shop concern
 | Templates | Leaf |
 | Database | MySQL 8 via MySQLKit (pure Swift driver) |
 | Auth | Cookie sessions, bcrypt password hashing |
-| Tests | XCTest: unit tests plus database tests against a real MySQL 8 |
+| Tests | XCTest: unit tests, database tests against a real MySQL 8, and web tests that run the real app with XCTVapor |
 | CI | GitHub Actions (debug and release builds, MySQL service, all tests) |
 | Dev environment | GitHub Codespaces + Docker |
 | Hosting | Render (Docker, free tier) + TiDB Cloud Starter (free MySQL-compatible database) |
@@ -79,6 +79,8 @@ Built as a portfolio project that goes beyond CRUD: it handles real shop concern
 - Confirmation dialogs before voiding, clearing a sale, archiving, deleting, removing a category and changing accounts
 - Signed out after a period of inactivity; sessions end when the account is removed, its role changes or its password is reset
 - In production the app refuses to start with a missing or well-known admin password
+- After 5 wrong passwords for an account, sign-in for it is refused for 10 minutes
+- The session cookie is HttpOnly and SameSite (and Secure in production)
 
 ## Getting started
 
@@ -205,9 +207,9 @@ cd SwiftPOS
 swift test
 ```
 
-This runs the **unit tests** (money formatting and parsing, discount and VAT rules, name matching, form validation, roles, passwords, sessions, stock history labels, the cash-drawer maths). They need no database. In total there are 46 tests: 36 unit tests and 10 database tests (the database tests are skipped unless a database is configured, as described next).
+This runs the **unit tests** (money formatting and parsing, discount and VAT rules, name matching, form validation, roles, passwords, sessions, stock history labels, the cash-drawer maths). They need no database. The login lock rule is tested here too, using made-up clock times so the tests don't have to wait. In total there are 62 tests: 42 unit tests and 20 that need a MySQL database (10 database tests and 10 web tests).
 
-The **database tests** run real checkouts, voids and restocks against MySQL. They are skipped unless `TEST_DB_HOST` is set:
+The **database tests** and the **web tests** need a MySQL database. They are skipped unless `TEST_DB_HOST` is set:
 
 ```bash
 docker exec mysql-demo mysql -uroot -psecret -e "CREATE DATABASE IF NOT EXISTS swiftpos_test"
@@ -221,6 +223,14 @@ They check, among other things, that:
 - removing stock never goes below zero, and simultaneous restocks lose no update
 - archived products cannot be restocked
 - the stock history always adds up to the stock on the shelf
+
+The **web tests** (XCTVapor) start the real app on the test database and use it like a browser. They check that:
+- the login page loads, and signed-out visitors are sent to the login page
+- admins and cashiers land on the right pages after signing in, and wrong passwords are refused
+- a cashier gets a 403 (not allowed) on Products, Reports, Staff, Stock history and End of day, while an admin can open them
+- a good sign-in clears the count of failed attempts
+- five wrong passwords lock the account, even for the right password
+- the session cookie is HttpOnly and SameSite
 
 > **Warning:** each database test starts by deleting every table in the test database, so the database name must contain the word `test` (the tests refuse to run otherwise). Never point `TEST_DB_NAME` at real data.
 
@@ -244,7 +254,7 @@ They check, among other things, that:
 1. Open the app in your browser (port 8080).
 2. Enter your **username** and **password**, then click **Sign in**. The eye icon shows or hides what you typed. On the live demo, the demo login is shown below the form.
 3. Cashiers land on the register; admins and the demo account land on the dashboard.
-4. Wrong credentials show an error message above the form.
+4. Wrong credentials show an error message above the form. After 5 wrong passwords for the same username, that account cannot sign in for 10 minutes and the page says "Too many failed attempts". A correct sign-in clears the count, and other accounts are not affected.
 5. If you leave the app idle for a long time (two hours by default) you are signed out and must sign in again. You are also signed out if your account was removed, its role changed or its password was reset.
 6. To end your session, click **Log out** at the bottom of the left sidebar.
 
@@ -484,6 +494,9 @@ On the next start the app rebuilds the tables, the sample catalogue and the admi
 - **Role-based access control** (cashier vs admin) enforced in middleware, including API routes.
 - **Sessions that notice change.** Every request re-checks the account: removing a person, changing their role or resetting their password ends their old sessions, and idle sessions expire.
 - **Safe defaults in production.** The app refuses to boot with a missing or well-known admin password.
+- **Login protection.** After 5 wrong passwords an account cannot sign in for 10 minutes, and a good sign-in resets the count. Attempts are counted per username, in memory. Counting by visitor address would be easy to dodge, because behind Render's proxy the address can only be read from a header that anyone can fake.
+- **Safer session cookie.** HttpOnly (scripts can't read it), SameSite Lax, and Secure in production.
+- **Tests that run the app like a browser.** XCTVapor tests sign in, follow redirects and check access control. The two security tests were written before the fixes, to prove the gaps were real.
 - **Line-item snapshots** (name, SKU, unit price, unit cost) so history stays correct after prices change, and delete is blocked for anything that was ever sold.
 - **XSS-safe output.** Leaf auto-escapes, and the register builds its DOM with `textContent`. CSV exports guard against spreadsheet formula injection.
 - **Server-enforced demo role.** The public demo account gets every admin feature but is blocked from account changes by middleware on the server, so hiding buttons is only a courtesy, not the protection.
@@ -528,12 +541,13 @@ SwiftPOS/
     Pricing.swift       discount and VAT rules
     SecretsPolicy.swift production password rules
     SessionGuard.swift  idle timeout and session checks
+    LoginThrottle.swift login lock after repeated wrong passwords
     PasswordRules.swift password length rule
     Models.swift        view/API models
     Web.swift           session user, middleware, page helpers, form parsing
     routes.swift        all routes, grouped by area
     Support.swift       money, dates, CSV, helpers
-  Tests/SwiftPOSTests/  unit tests and database tests
+  Tests/SwiftPOSTests/  unit tests, database tests and web tests
   Resources/Views/      Leaf templates
   Public/css, js/       stylesheet and browser scripts (static files)
   docs/screenshots/     images used in this README
@@ -544,8 +558,9 @@ SwiftPOS/
 - Sessions are stored in memory, so everyone is logged out when the server restarts or the free host wakes from sleep
 - The live demo is shared: every visitor sees and changes the same data, and it is reset by hand
 - The free hosting tier sleeps when idle, so the first request after a quiet period is slow
-- No CSRF tokens or login rate limiting yet
-- Tests cover the business logic and the database transactions, but not the web pages end to end (no HTTP-level tests yet), and the database tests run on MySQL, not TiDB
+- No CSRF tokens yet
+- The login lock counts failed attempts per username, in memory: a restart clears the counts, and someone who knows a username can lock that account for 10 minutes by guessing wrong on purpose
+- Tests cover the business logic, the database transactions and the sign-in and access-control flow, but not every page, and the database and web tests run on MySQL, not TiDB
 - Single branch and single till. The end-of-day count is for the whole shop, not per cashier, and there is no entry for cash paid out of the drawer (use the note)
 - Voiding an order from an earlier day changes that day's figures, so an old end-of-day count can differ from the recalculated expected cash
 - Receipts are for demonstration only and are not BIR-registered official receipts
@@ -559,8 +574,10 @@ SwiftPOS/
 - [x] Shift-style end-of-day cash count
 - [x] Unit tests and database tests for pricing, discount limits and the oversell race
 - [x] GitHub Actions CI (build, release build and tests)
-- [ ] HTTP-level tests with `XCTVapor`
-- [ ] CSRF tokens, login rate limiting, secure cookies
+- [x] HTTP-level tests with `XCTVapor` (sign-in, access control, session cookie)
+- [x] Login lock after repeated wrong passwords, and a safer session cookie
+- [ ] CSRF tokens
+- [ ] Per-address login limits (needs a proxy header that can be trusted)
 - [ ] Cash paid-out entries and per-cashier shifts
 - [ ] Refunds / partial returns
 - [ ] Nightly automatic reset of the demo data
@@ -583,6 +600,7 @@ My part was deciding what a small shop needs (the roles, the stock history, the 
 - **Databases differ.** The same code behaved differently on TiDB than on MySQL (stricter SQL syntax, and text compared with capital letters mattering). I found that by deploying, so the differences are written down above.
 - **Browsers cache.** A new stylesheet looked broken until a hard refresh, so asset links now carry a version number.
 - **Details are the product.** Confirmation dialogs, clear error messages, singular and plural words and phone layouts took as long as some features, and they are what a user notices first.
+- **Tests can find gaps before attackers do.** Writing the lock and cookie tests first showed that neither protection existed yet, and the fixes made them pass.
 - **Automation catches mistakes.** CI builds a release binary and runs the tests before the deploy, so a broken change is stopped before it reaches the live site.
 
 ## License
