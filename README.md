@@ -81,6 +81,7 @@ Built as a portfolio project that goes beyond CRUD: it handles real shop concern
 - In production the app refuses to start with a missing or well-known admin password
 - After 5 wrong passwords for an account, sign-in for it is refused for 10 minutes
 - The session cookie is HttpOnly and SameSite (and Secure in production)
+- Every form and script request carries a security token, so another website cannot make a signed-in browser change anything
 
 ## Getting started
 
@@ -231,6 +232,8 @@ The **web tests** (XCTVapor) start the real app on the test database and use it 
 - a good sign-in clears the count of failed attempts
 - five wrong passwords lock the account, even for the right password
 - the session cookie is HttpOnly and SameSite
+- a login, or any change, sent without the security token is refused and changes nothing, and the real log out button (which sends the token) works
+- script requests, such as the register's checkout, need the token in a header
 
 > **Warning:** each database test starts by deleting every table in the test database, so the database name must contain the word `test` (the tests refuse to run otherwise). Never point `TEST_DB_NAME` at real data.
 
@@ -493,7 +496,7 @@ On the next start the app rebuilds the tables, the sample catalogue and the admi
 - **Server-side pricing.** The browser sends only product ids and quantities; prices, discounts and VAT are computed on the server. The same goes for the end-of-day expected cash.
 - **Role-based access control** (cashier vs admin) enforced in middleware, including API routes.
 - **Sessions that notice change.** Every request re-checks the account: removing a person, changing their role or resetting their password ends their old sessions, and idle sessions expire.
-- **Defence against forged requests and password guessing.** Every form and script request carries a per-session CSRF token that the server checks, the session cookie is HttpOnly and SameSite (and Secure in production), and five wrong passwords lock an account for ten minutes. Web-level tests start the real app and prove each of these.
+- **Forged-request protection (CSRF).** Every form and script request carries a per-session token that the server checks, so another website cannot make a signed-in browser change anything. A refused request changes nothing and sends the person back with a note.
 - **Safe defaults in production.** The app refuses to boot with a missing or well-known admin password.
 - **Login protection.** After 5 wrong passwords an account cannot sign in for 10 minutes, and a good sign-in resets the count. Attempts are counted per username, in memory. Counting by visitor address would be easy to dodge, because behind Render's proxy the address can only be read from a header that anyone can fake.
 - **Safer session cookie.** HttpOnly (scripts can't read it), SameSite Lax, and Secure in production.
@@ -543,6 +546,7 @@ SwiftPOS/
     SecretsPolicy.swift production password rules
     SessionGuard.swift  idle timeout and session checks
     LoginThrottle.swift login lock after repeated wrong passwords
+    CSRF.swift          forged-request protection (token and middleware)
     PasswordRules.swift password length rule
     Models.swift        view/API models
     Web.swift           session user, middleware, page helpers, form parsing
@@ -559,7 +563,6 @@ SwiftPOS/
 - Sessions are stored in memory, so everyone is logged out when the server restarts or the free host wakes from sleep
 - The live demo is shared: every visitor sees and changes the same data, and it is reset by hand
 - The free hosting tier sleeps when idle, so the first request after a quiet period is slow
-- No CSRF tokens yet
 - The login lock counts failed attempts per username, in memory: a restart clears the counts, and someone who knows a username can lock that account for 10 minutes by guessing wrong on purpose
 - Tests cover the business logic, the database transactions and the sign-in and access-control flow, but not every page, and the database and web tests run on MySQL, not TiDB
 - Single branch and single till. The end-of-day count is for the whole shop, not per cashier, and there is no entry for cash paid out of the drawer (use the note)
@@ -577,7 +580,7 @@ SwiftPOS/
 - [x] GitHub Actions CI (build, release build and tests)
 - [x] HTTP-level tests with `XCTVapor` (sign-in, access control, session cookie)
 - [x] Login lock after repeated wrong passwords, and a safer session cookie
-- [ ] CSRF tokens
+- [x] CSRF tokens on every form and script request
 - [ ] Per-address login limits (needs a proxy header that can be trusted)
 - [ ] Cash paid-out entries and per-cashier shifts
 - [ ] Refunds / partial returns
