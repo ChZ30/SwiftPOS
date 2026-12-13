@@ -10,6 +10,7 @@
         <button class="btn primary" type="button" onclick="window.print()">Print receipt</button>
         #if(canVoid):
         <form method="post" action="/orders/#(order.id)/void" data-confirm-title="Void this order?" data-confirm-text="#(order.orderNo) will be marked as voided and its items will go back into stock. It will no longer count as a sale. This can't be undone." data-confirm-button="Void order" data-confirm-tone="danger">
+            <input type="hidden" name="_csrf" value="#(page.csrf)">
             <button class="btn danger" type="submit">Void order</button>
         </form>
         #endif

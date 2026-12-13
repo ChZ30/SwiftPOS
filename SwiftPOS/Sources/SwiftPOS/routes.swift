@@ -9,6 +9,7 @@ struct LoginContext: Encodable {
     let msg: String?
     let demoUser: String?
     let demoPassword: String?
+    let csrf: String
 }
 
 struct DashboardContext: Encodable {
@@ -91,7 +92,7 @@ extension PageInfo {
     /// Same page info, with an error banner.
     func withError(_ message: String) -> PageInfo {
         PageInfo(title: title, active: active, business: business, username: username, fullName: fullName,
-                 initial: initial, role: role, isAdmin: isAdmin, msg: nil, err: message, taxRate: taxRate)
+                 initial: initial, role: role, isAdmin: isAdmin, msg: nil, err: message, taxRate: taxRate, csrf: csrf)
     }
 }
 
@@ -146,7 +147,8 @@ private func publicRoutes(_ app: Application) {
             err: req.query[String.self, at: "err"].flatMap { $0.isEmpty ? nil : $0 },
             msg: req.query[String.self, at: "msg"].flatMap { $0.isEmpty ? nil : $0 },
             demoUser: demoPassword == nil ? nil : "demo",
-            demoPassword: demoPassword
+            demoPassword: demoPassword,
+            csrf: CSRF.token(for: req)
         )
         return try await req.render("login", ctx)
     }
@@ -178,7 +180,7 @@ private func publicRoutes(_ app: Application) {
         return req.redirect(to: found.user.isAdmin ? "/" : "/pos")
     }
 
-    app.get("logout") { req -> Response in
+    app.post("logout") { req -> Response in
         req.session.destroy()
         return req.back("/login", msg: "You have been logged out")
     }

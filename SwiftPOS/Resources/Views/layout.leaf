@@ -3,8 +3,9 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="csrf-token" content="#(page.csrf)">
     <title>#(page.title) · #(page.business)</title>
-    <link rel="stylesheet" href="/css/app.css?v=20261213">
+    <link rel="stylesheet" href="/css/app.css?v=20261214">
 </head>
 <body>
 <div class="shell">
@@ -43,7 +44,10 @@
                     <small>#(page.role)</small>
                 </span>
             </div>
-            <a class="logout" href="/logout">Log out</a>
+            <form class="logout-form" method="post" action="/logout">
+                <input type="hidden" name="_csrf" value="#(page.csrf)">
+                <button class="logout" type="submit">Log out</button>
+            </form>
         </div>
     </aside>
     <main class="main">

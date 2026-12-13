@@ -32,6 +32,7 @@
             <td class="num" data-label="Stock"><span class="badge #(p.stockState)">#(p.stock)</span></td>
             <td class="cell-form" data-label="Restock">
                 <form class="mini" method="post" action="/products/#(p.id)/stock">
+                    <input type="hidden" name="_csrf" value="#(page.csrf)">
                     <input type="number" name="delta" step="1" min="-#(p.stock)" data-stock="#(p.stock)" placeholder="+10" aria-label="Adjust stock"#if(!p.active): disabled#endif>
                     <button class="btn small" type="submit"#if(!p.active): disabled#endif>Apply</button>
                 </form>
@@ -45,13 +46,16 @@
                 #endif
                 #if(p.active):
                 <form method="post" action="/products/#(p.id)/archive" data-confirm-title="Archive this product?" data-confirm-text="“#(p.name)” will disappear from the register. You can restore it later." data-confirm-button="Archive" data-confirm-tone="danger">
+                    <input type="hidden" name="_csrf" value="#(page.csrf)">
                     <button class="btn small danger-ghost" type="submit">Archive</button>
                 </form>
                 #else:
                 <form method="post" action="/products/#(p.id)/restore" data-confirm-title="Restore this product?" data-confirm-text="“#(p.name)” will show up at the register again." data-confirm-button="Restore" data-confirm-tone="good">
+                    <input type="hidden" name="_csrf" value="#(page.csrf)">
                     <button class="btn small good-ghost" type="submit">Restore</button>
                 </form>
                 <form method="post" action="/products/#(p.id)/delete" data-confirm-title="Delete this product?" data-confirm-text="“#(p.name)” will be deleted for good. This can't be undone." data-confirm-button="Delete" data-confirm-tone="danger">
+                    <input type="hidden" name="_csrf" value="#(page.csrf)">
                     <button class="btn small danger-ghost" type="submit">Delete</button>
                 </form>
                 #endif
@@ -67,12 +71,14 @@
     <div class="cat-list">
         #for(c in categories):
         <form class="cat" method="post" action="/categories/#(c.id)/delete" data-confirm-title="Remove this category?" data-confirm-text="“#(c.name)” will be removed. Its products stay, but become Uncategorized." data-confirm-button="Remove" data-confirm-tone="danger">
+            <input type="hidden" name="_csrf" value="#(page.csrf)">
             <span>#(c.name) <small class="muted">#(c.productCount)</small></span>
             <button class="x" type="submit" aria-label="Remove category">×</button>
         </form>
         #endfor
     </div>
     <form class="filters" method="post" action="/categories">
+        <input type="hidden" name="_csrf" value="#(page.csrf)">
         <input type="text" name="name" placeholder="New category name" maxlength="60" required>
         <button class="btn" type="submit">Add category</button>
     </form>

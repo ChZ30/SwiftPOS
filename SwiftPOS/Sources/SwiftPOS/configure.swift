@@ -43,6 +43,7 @@ func configure(_ app: Application) throws {
     }
     app.sessions.use(.memory)
     app.middleware.use(app.sessions.middleware)
+    app.middleware.use(CSRFMiddleware())   // after sessions: it needs the session to find the token
 
     // TLS is required by hosted databases such as TiDB Cloud. Set DB_TLS=true to enable it.
     let useTLS = Environment.get("DB_TLS")?.lowercased() == "true"

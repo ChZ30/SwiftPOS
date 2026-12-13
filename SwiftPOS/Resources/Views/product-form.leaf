@@ -9,6 +9,7 @@
 </header>
 
 <form class="card form-grid" method="post" action="#(action)">
+    <input type="hidden" name="_csrf" value="#(page.csrf)">
     <label class="field">
         <span>SKU / barcode</span>
         <input type="text" name="sku" value="#if(draft):#(draft.sku)#else:#(product.sku)#endif" maxlength="40" required>

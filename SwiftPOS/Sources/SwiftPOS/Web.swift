@@ -58,7 +58,8 @@ extension Request {
             isAdmin: user?.isAdmin ?? false,
             msg: query[String.self, at: "msg"].flatMap { $0.isEmpty ? nil : $0 },
             err: query[String.self, at: "err"].flatMap { $0.isEmpty ? nil : $0 },
-            taxRate: store.config.taxRate
+            taxRate: store.config.taxRate,
+            csrf: CSRF.token(for: self)
         )
     }
 
@@ -86,6 +87,7 @@ struct PageInfo: Encodable {
     let msg: String?
     let err: String?
     let taxRate: Int
+    let csrf: String
 }
 
 // MARK: - Middleware

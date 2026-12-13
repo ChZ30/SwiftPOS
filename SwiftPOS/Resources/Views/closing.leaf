@@ -39,6 +39,7 @@
     </div>
 
     <form id="closing-form" class="card form-grid" method="post" action="/closing" data-cash-sales="#(cashSalesCents)">
+        <input type="hidden" name="_csrf" value="#(page.csrf)">
         <h2 class="wide">Cash drawer</h2>
         #if(hasSaved):
         <p class="muted wide">Counted by #(savedBy) on #(savedAt). Saving again replaces this count.</p>

@@ -471,3 +471,7 @@ form.mini .pw-wrap input { width: 100%; }
 /* End of day */
 .over { color: var(--warn); font-weight: 600; }
 #expected, #difference { font-size: 18px; font-variant-numeric: tabular-nums; }
+
+/* Log out is a form button now: a POST, so another website cannot log you out */
+.logout-form { margin: 0; }
+button.logout { width: 100%; background: transparent; font: inherit; cursor: pointer; }
