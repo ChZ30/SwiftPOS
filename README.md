@@ -493,6 +493,7 @@ On the next start the app rebuilds the tables, the sample catalogue and the admi
 - **Server-side pricing.** The browser sends only product ids and quantities; prices, discounts and VAT are computed on the server. The same goes for the end-of-day expected cash.
 - **Role-based access control** (cashier vs admin) enforced in middleware, including API routes.
 - **Sessions that notice change.** Every request re-checks the account: removing a person, changing their role or resetting their password ends their old sessions, and idle sessions expire.
+- **Defence against forged requests and password guessing.** Every form and script request carries a per-session CSRF token that the server checks, the session cookie is HttpOnly and SameSite (and Secure in production), and five wrong passwords lock an account for ten minutes. Web-level tests start the real app and prove each of these.
 - **Safe defaults in production.** The app refuses to boot with a missing or well-known admin password.
 - **Login protection.** After 5 wrong passwords an account cannot sign in for 10 minutes, and a good sign-in resets the count. Attempts are counted per username, in memory. Counting by visitor address would be easy to dodge, because behind Render's proxy the address can only be read from a header that anyone can fake.
 - **Safer session cookie.** HttpOnly (scripts can't read it), SameSite Lax, and Secure in production.
